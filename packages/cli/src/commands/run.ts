@@ -1,0 +1,116 @@
+import { resolve } from 'node:path';
+import type { RunProgress } from '@judgekappa/core';
+import { fileCache, loadConfig, loadItems, noCache, runJudges } from '@judgekappa/core';
+import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
+import { CliError, writeText } from '../io.js';
+import {
+  GATE_FLAGS,
+  type Io,
+  REPORT_FLAGS,
+  buildReport,
+  emitReport,
+  gateFromFlags,
+} from './shared.js';
+
+const FLAGS: FlagSpecs = {
+  items: {
+    type: 'string',
+    alias: 'i',
+    value: '<path>',
+    description: 'CSV or JSONL of labelled items',
+  },
+  judges: { type: 'string', alias: 'j', value: '<path>', description: 'judges.yaml' },
+  out: {
+    type: 'string',
+    alias: 'o',
+    value: '<path>',
+    description: 'where to save the run (judgments and raw responses)',
+    default: 'out/run.json',
+  },
+  samples: {
+    type: 'number',
+    value: '<n>',
+    description: 'completions per item per judge; the majority label wins',
+    default: 1,
+  },
+  concurrency: { type: 'number', value: '<n>', description: 'parallel requests', default: 4 },
+  cache: {
+    type: 'boolean',
+    description: 'reuse cached completions (--no-cache to disable)',
+    default: true,
+  },
+  'cache-dir': {
+    type: 'string',
+    value: '<dir>',
+    description: 'cache location',
+    default: '.judgekappa/cache',
+  },
+  timeout: { type: 'number', value: '<ms>', description: 'per request timeout', default: 60000 },
+  limit: { type: 'number', value: '<n>', description: 'only run the first n items (smoke test)' },
+  gate: {
+    type: 'boolean',
+    description: 'apply the gate section of judges.yaml and exit 1 on failure',
+  },
+  ...GATE_FLAGS,
+  ...REPORT_FLAGS,
+};
+
+export const help = `judgekappa run --items <path> --judges <path> [options]
+
+Send every item to every judge, save the judgments, and print the agreement
+report. API keys are read from the environment only (ANTHROPIC_API_KEY,
+OPENAI_API_KEY, or the apiKeyEnv named in judges.yaml).
+
+Options
+${formatFlags(FLAGS)}`;
+
+export async function run(argv: string[], io: Io): Promise<number> {
+  const { flags } = parseArgs(argv, FLAGS);
+  if (typeof flags.items !== 'string') throw new CliError('run: --items <path> is required');
+  if (typeof flags.judges !== 'string') throw new CliError('run: --judges <path> is required');
+
+  const config = await loadConfig(flags.judges);
+  const loaded = await loadItems(flags.items, { labels: config.labels });
+  let items = loaded.items;
+  if (typeof flags.limit === 'number' && flags.limit > 0) items = items.slice(0, flags.limit);
+
+  const cache = flags.cache === false ? noCache : fileCache(String(flags['cache-dir']));
+  const samples = typeof flags.samples === 'number' ? flags.samples : 1;
+  const total = items.length * config.judges.length * samples;
+  io.stderr(
+    `reading ${items.length} labelled items · ${config.labels.length} classes · ${config.judges.length} judge${config.judges.length === 1 ? '' : 's'} · ${samples} sample${samples === 1 ? '' : 's'} · ${total} calls\n`,
+  );
+
+  let lastLine = '';
+  const progress = (p: RunProgress) => {
+    if (!io.isTTY) return;
+    const line = `  ${p.done}/${p.total}  cached ${p.cached}  failed ${p.failed}  ${p.judge}`;
+    if (line !== lastLine) {
+      io.stderr(`\r${line.padEnd(78)}`);
+      lastLine = line;
+    }
+  };
+
+  const result = await runJudges({
+    items,
+    judges: config.judges,
+    labels: config.labels,
+    labelType: config.labelType,
+    samples,
+    concurrency: typeof flags.concurrency === 'number' ? flags.concurrency : 4,
+    timeoutMs: typeof flags.timeout === 'number' ? flags.timeout : 60_000,
+    cache,
+    onProgress: progress,
+    onWarning: (m) => io.stderr(`${io.isTTY ? '\n' : ''}warn  ${m}\n`),
+  });
+  if (io.isTTY && lastLine) io.stderr('\n');
+
+  const outPath = typeof flags.out === 'string' ? flags.out : 'out/run.json';
+  await writeText(outPath, `${JSON.stringify(result, null, 2)}\n`);
+  io.stderr(`ok    saved run to ${resolve(outPath)}\n\n`);
+
+  const report = buildReport(result, flags);
+  const gate = flags.gate || gateFromFlags(flags) ? gateFromFlags(flags, config.gate) : undefined;
+  const { gatePassed } = await emitReport(report, flags, io, { gate });
+  return gatePassed ? 0 : 1;
+}
