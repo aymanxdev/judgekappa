@@ -1,7 +1,7 @@
 # judgekappa
 
 ```sh
-pnpm add -D @aymanx/judgekappa      # or: npm install -D @aymanx/judgekappa
+pnpm add -D judgekappa      # or: npm install -D judgekappa
 ```
 
 **Does your LLM judge agree with your humans?** judgekappa measures it. Feed it
@@ -132,7 +132,7 @@ so reruns are free and `--samples 3` only pays for new samples.
 ## Library
 
 ```ts
-import { cohensKappa, krippendorffsAlpha, bootstrapCI } from '@aymanx/judgekappa';
+import { cohensKappa, krippendorffsAlpha, bootstrapCI } from 'judgekappa';
 
 const labels = ['pass', 'fail'];
 const { kappa, po, pe } = cohensKappa(human, judge, labels);

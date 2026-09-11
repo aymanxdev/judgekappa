@@ -3,7 +3,21 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'examples/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/dependabot.yml'
+      - '.github/CODEOWNERS'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'examples/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/dependabot.yml'
+      - '.github/CODEOWNERS'
 
 permissions:
   contents: read
@@ -17,7 +31,7 @@ jobs:
     name: Node ${{ matrix.node }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         node: [20, 22]
     steps:
@@ -34,34 +48,22 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Smoke test the built CLI
+      - run: pnpm audit --audit-level=moderate
+      - name: Smoke test the built CLI and the package contents
         run: |
           node packages/cli/dist/cli.js --version
           node packages/cli/dist/cli.js demo --items 60 --html /tmp/report.html --json /tmp/report.json >/dev/null
           test -s /tmp/report.html
           node packages/cli/dist/cli.js init /tmp/example >/dev/null
           test -f /tmp/example/judges.yaml
-      - name: Check the package contents
-        run: cd packages/cli && pnpm pack --pack-destination /tmp && tar -tzf /tmp/aymanx-judgekappa-*.tgz | sort
-
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --audit-level=moderate
+          cd packages/cli && pnpm pack --pack-destination /tmp >/dev/null && tar -tzf /tmp/judgekappa-*.tgz | sort
 
   site:
     name: Site build
+    # Skipped for Dependabot pull requests; they cannot change the site.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    needs: test
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,8 +76,3 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm build:site
-      - uses: actions/upload-artifact@v4
-        with:
-          name: site
-          path: apps/site/out
-          retention-days: 7

@@ -1,7 +1,7 @@
 # Support
 
 - **Docs:** https://judgekappa.dev/docs/ (install, quickstart, metrics reference, CI gate, FAQ)
-- **Try it without a key:** `npx @aymanx/judgekappa demo`
+- **Try it without a key:** `npx judgekappa demo`
 - **Bugs and feature requests:** https://github.com/aymanxdev/judgekappa/issues
 - **Security problems:** please use private reporting, see `SECURITY.md`
 - **Questions about the statistics:** open a discussion or an issue with the

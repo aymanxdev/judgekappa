@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@aymanx/judgekappa` are recorded here. The format
+All notable changes to `judgekappa` are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [semantic versioning](https://semver.org/). Entries are
 generated from changesets; do not edit released sections by hand.

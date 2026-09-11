@@ -1,6 +1,6 @@
 // Compute agreement on labels you already have, no provider needed.
 //   node examples/library/kappa.mjs
-import { band, bootstrapCI, cohensKappa, krippendorffsAlpha } from '@aymanx/judgekappa';
+import { band, bootstrapCI, cohensKappa, krippendorffsAlpha } from 'judgekappa';
 
 const labels = ['pass', 'fail'];
 

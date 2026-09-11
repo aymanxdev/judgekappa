@@ -653,7 +653,7 @@ export default function Docs() {
           <Code>
             <C.k>import</C.k>
             {' { cohensKappa, krippendorffsAlpha, bootstrapCI } '}
-            <C.k>from</C.k> <C.s>&apos;@aymanx/judgekappa&apos;</C.s>
+            <C.k>from</C.k> <C.s>&apos;judgekappa&apos;</C.s>
             {';\n\n'}
             <C.k>const</C.k>
             {' labels = ['}
@@ -672,7 +672,7 @@ export default function Docs() {
             <C.c>{'// or run judges and build a report programmatically\n'}</C.c>
             <C.k>import</C.k>
             {' { runJudges, computeReport, renderHtml, fileCache } '}
-            <C.k>from</C.k> <C.s>&apos;@aymanx/judgekappa&apos;</C.s>
+            <C.k>from</C.k> <C.s>&apos;judgekappa&apos;</C.s>
             {';\n'}
             <C.k>const</C.k>
             {' run = '}

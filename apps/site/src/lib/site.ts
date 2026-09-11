@@ -5,10 +5,10 @@ export const site = {
   description:
     'judgekappa measures how far your LLM judge agrees with your human labels: Cohen’s kappa, Krippendorff’s alpha, a confusion matrix and the disagreements worth reading.',
   url: 'https://judgekappa.dev',
-  packageName: '@aymanx/judgekappa',
+  packageName: 'judgekappa',
   version: '0.1.0',
   repo: 'https://github.com/aymanxdev/judgekappa',
-  npm: 'https://www.npmjs.com/package/@aymanx/judgekappa',
+  npm: 'https://www.npmjs.com/package/judgekappa',
   author: { name: 'Ayman', url: 'https://github.com/aymanxdev' },
   year: 2026,
 } as const;

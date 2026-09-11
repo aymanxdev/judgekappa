@@ -1,5 +1,5 @@
 {
-  "name": "@aymanx/judgekappa",
+  "name": "judgekappa",
   "version": "0.1.0",
   "description": "Measure whether your LLM judge agrees with your human labels: Cohen's kappa, Krippendorff's alpha, confusion matrix and the disagreements worth reading.",
   "license": "MIT",

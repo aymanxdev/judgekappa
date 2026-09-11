@@ -23,7 +23,7 @@ freshly published dependency version is never resolved.
 ```
 packages/core     stats, runner, providers, config, report model   (@judgekappa/core, private)
 packages/report   self contained HTML report                        (@judgekappa/report, private)
-packages/cli      the judgekappa command and the public library       (@aymanx/judgekappa, published)
+packages/cli      the judgekappa command and the public library       (judgekappa, published)
 apps/site         landing page and docs, Next.js static export
 examples/         runnable examples
 docs/             assets and notes

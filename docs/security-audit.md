@@ -1,6 +1,6 @@
 # Security audit note, 0.1.0
 
-Date: 11 September 2026. Scope: the `@aymanx/judgekappa` package (core, report,
+Date: 11 September 2026. Scope: the `judgekappa` package (core, report,
 CLI) and the static site. Method: threat model walk through, code review of
 every input boundary, targeted tests, dependency audit.
 

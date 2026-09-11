@@ -3,9 +3,12 @@ name: CodeQL
 on:
   push:
     branches: [main]
-  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'examples/**'
   schedule:
-    - cron: '30 6 * * 1'
+    - cron: '30 6 1 * *'
 
 permissions:
   actions: read
