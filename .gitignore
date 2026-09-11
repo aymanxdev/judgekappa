@@ -12,3 +12,4 @@ coverage/
 *.pem
 *.key
 .playwright-mcp/
+next-env.d.ts

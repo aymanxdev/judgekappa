@@ -1,0 +1,215 @@
+/* judgekappa design tokens (see tokens.json in the design project) */
+:root {
+  --accent: #6c4ae6;
+  --accent-strong: #4f2fbd;
+  --accent-muted: #8f78ee;
+  --accent-soft: #efeafe;
+  --accent-veil: #f7f4ff;
+  --ink-strong: #16131f;
+  --ink: #2c2738;
+  --ink-muted: #6a6480;
+  --ink-faint: #9a95ab;
+  --ink-inverse: #f6f4fc;
+  --page: #fbfaff;
+  --raised: #ffffff;
+  --sunken: #f4f2fb;
+  --border: #e5e1f0;
+  --rule: #efecf8;
+  --strong: #2f7d5f;
+  --moderate: #3f6ba8;
+  --weak: #8d6a1c;
+  --poor: #a63b4a;
+  --strong-soft: #e7f3ec;
+  --poor-soft: #f8e9eb;
+  --term-bg: #17141f;
+  --term-bg-alt: #1e1a2a;
+  --term-ink: #d9d4e8;
+  --term-bright: #f4f1fb;
+  --term-dim: #7b7391;
+  --term-accent: #b79dff;
+  --term-good: #7fd7a8;
+  --term-warn: #e5c07b;
+  --term-bad: #e58a95;
+  --term-rule: #332c45;
+  --sans: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --mono: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --shadow-card: 0 1px 2px rgba(22, 19, 31, 0.04), 0 8px 24px -16px rgba(22, 19, 31, 0.14);
+  --shadow-panel: 0 1px 0 rgba(22, 19, 31, 0.04), 0 24px 60px -28px rgba(79, 47, 189, 0.28);
+  --shadow-modal: 0 32px 90px -24px rgba(22, 19, 31, 0.42);
+  --measure: 1080px;
+  --measure-wide: 1180px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+input,
+select,
+button {
+  font: inherit;
+}
+::selection {
+  background: #ddd0ff;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--ink-strong);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+p {
+  margin: 0;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--ink-muted);
+  background: var(--page);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.muted {
+  color: var(--ink-muted);
+}
+.wrap {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.wrap-wide {
+  max-width: var(--measure-wide);
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes jc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes jc-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes jc-line {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes jc-bar {
+  from {
+    width: 0;
+  }
+}
+@keyframes jc-blink {
+  0%,
+  48% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes jc-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
