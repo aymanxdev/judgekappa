@@ -1,0 +1,276 @@
+import { createHash } from 'node:crypto';
+import { redact } from '../redact.js';
+import type {
+  Item,
+  JudgeConfig,
+  JudgeSummary,
+  Judgment,
+  LabelType,
+  RunResult,
+  Sample,
+} from '../types.js';
+import { type Cache, cacheKey, noCache } from './cache.js';
+import { extractLabel } from './extract.js';
+import { type ProviderFactory, defaultProviderFactory } from './providers/index.js';
+import { ProviderError } from './providers/types.js';
+import { renderPrompt } from './template.js';
+
+export interface RunProgress {
+  done: number;
+  total: number;
+  cached: number;
+  failed: number;
+  judge: string;
+  itemId: string;
+}
+
+export interface RunOptions {
+  items: Item[];
+  judges: JudgeConfig[];
+  labels: string[];
+  labelType?: LabelType;
+  /** Completions per item per judge. Majority vote decides the label. */
+  samples?: number;
+  concurrency?: number;
+  cache?: Cache;
+  providerFactory?: ProviderFactory;
+  /** Attempts per request, including the first. */
+  maxAttempts?: number;
+  /** Per request timeout in milliseconds. */
+  timeoutMs?: number;
+  onProgress?: (p: RunProgress) => void;
+  /** Receives redacted, human readable warnings. */
+  onWarning?: (message: string) => void;
+  signal?: AbortSignal;
+  /** Injectable sleep for tests. */
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => Date;
+}
+
+const DEFAULTS = { samples: 1, concurrency: 4, maxAttempts: 3, timeoutMs: 60_000 };
+
+/**
+ * Send every item to every judge, N times, and collect labels. Results are
+ * cached by content hash, so re-running an unchanged config costs nothing.
+ */
+export async function runJudges(options: RunOptions): Promise<RunResult> {
+  const samples = options.samples ?? DEFAULTS.samples;
+  const concurrency = Math.max(1, options.concurrency ?? DEFAULTS.concurrency);
+  const cache = options.cache ?? noCache;
+  const factory = options.providerFactory ?? defaultProviderFactory();
+  const maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULTS.maxAttempts);
+  const timeoutMs = options.timeoutMs ?? DEFAULTS.timeoutMs;
+  const sleep = options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const now = options.now ?? (() => new Date());
+  const labelType = options.labelType ?? 'nominal';
+
+  if (!Number.isInteger(samples) || samples < 1 || samples > 25) {
+    throw new Error('samples must be an integer between 1 and 25');
+  }
+
+  const providers = new Map(options.judges.map((j) => [j.name, factory(j)] as const));
+  const total = options.items.length * options.judges.length * samples;
+  const progress = { done: 0, cached: 0, failed: 0 };
+
+  type Task = { item: Item; judge: JudgeConfig; sample: number };
+  const tasks: Task[] = [];
+  for (const judge of options.judges) {
+    for (const item of options.items) {
+      for (let s = 0; s < samples; s++) tasks.push({ item, judge, sample: s });
+    }
+  }
+
+  const results = new Map<string, Sample[]>();
+  const keyOf = (judge: string, itemId: string) => `${judge}::${itemId}`;
+
+  const runTask = async ({ item, judge, sample }: Task): Promise<void> => {
+    const provider = providers.get(judge.name);
+    if (!provider) throw new Error(`no provider for judge '${judge.name}'`);
+    const prompt = renderPrompt(judge.prompt, item, options.labels);
+    const key = cacheKey({
+      provider: provider.name,
+      model: judge.model,
+      system: judge.system,
+      prompt,
+      temperature: judge.temperature,
+      maxTokens: judge.maxTokens,
+      sample,
+    });
+
+    let raw = await cache.get(key);
+    let cached = raw !== null;
+    let error: string | undefined;
+
+    if (raw === null) {
+      try {
+        raw = await withRetries(
+          async () => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            const abort = () => controller.abort();
+            options.signal?.addEventListener('abort', abort, { once: true });
+            try {
+              const res = await provider.complete({
+                model: judge.model,
+                prompt,
+                signal: controller.signal,
+                ...(judge.system !== undefined ? { system: judge.system } : {}),
+                ...(judge.temperature !== undefined ? { temperature: judge.temperature } : {}),
+                ...(judge.maxTokens !== undefined ? { maxTokens: judge.maxTokens } : {}),
+              });
+              return res.text;
+            } finally {
+              clearTimeout(timer);
+              options.signal?.removeEventListener('abort', abort);
+            }
+          },
+          maxAttempts,
+          sleep,
+          options.signal,
+        );
+        await cache.set(key, raw);
+      } catch (err) {
+        error = redact(err instanceof Error ? err.message : String(err));
+        options.onWarning?.(`judge '${judge.name}' item '${item.id}': ${error}`);
+        progress.failed++;
+      }
+      cached = false;
+    } else {
+      progress.cached++;
+    }
+
+    const extracted =
+      raw === null ? { label: null } : extractLabel(raw, judge.extract, options.labels);
+    const sampleResult: Sample = {
+      label: extracted.label,
+      raw: raw ?? '',
+      cached,
+      ...(extracted.confidence !== undefined ? { confidence: extracted.confidence } : {}),
+      ...(extracted.reason !== undefined ? { reason: extracted.reason } : {}),
+      ...(error !== undefined ? { error } : {}),
+    };
+    const list = results.get(keyOf(judge.name, item.id)) ?? [];
+    list[sample] = sampleResult;
+    results.set(keyOf(judge.name, item.id), list);
+
+    progress.done++;
+    options.onProgress?.({
+      done: progress.done,
+      total,
+      cached: progress.cached,
+      failed: progress.failed,
+      judge: judge.name,
+      itemId: item.id,
+    });
+  };
+
+  await parallel(tasks, concurrency, runTask, options.signal);
+
+  const judgments: Judgment[] = [];
+  for (const judge of options.judges) {
+    for (const item of options.items) {
+      const list = (results.get(keyOf(judge.name, item.id)) ?? []).filter(Boolean);
+      judgments.push(aggregate(item.id, judge.name, list, options.labels));
+    }
+  }
+
+  return {
+    version: 1,
+    createdAt: now().toISOString(),
+    labels: [...options.labels],
+    labelType,
+    samples,
+    items: options.items,
+    judges: options.judges.map(summarise),
+    judgments,
+  };
+}
+
+/** Majority vote over samples. A tie yields null so it is never silently resolved. */
+export function aggregate(
+  itemId: string,
+  judge: string,
+  samples: Sample[],
+  labels: ReadonlyArray<string>,
+): Judgment {
+  const votes = new Map<string, number>();
+  for (const s of samples) if (s.label !== null) votes.set(s.label, (votes.get(s.label) ?? 0) + 1);
+  let label: string | null = null;
+  let best = 0;
+  let tie = false;
+  for (const l of labels) {
+    const v = votes.get(l) ?? 0;
+    if (v > best) {
+      best = v;
+      label = l;
+      tie = false;
+    } else if (v === best && v > 0) {
+      tie = true;
+    }
+  }
+  if (tie) label = null;
+  const consistency = samples.length === 0 ? 0 : best / samples.length;
+  const winner = samples.find((s) => s.label === label);
+  const confidences = samples.map((s) => s.confidence).filter((c): c is number => c !== undefined);
+  const out: Judgment = {
+    itemId,
+    judge,
+    samples,
+    label,
+    consistency: label === null ? 0 : consistency,
+  };
+  if (confidences.length > 0) {
+    out.confidence = confidences.reduce((a, b) => a + b, 0) / confidences.length;
+  }
+  if (winner?.reason) out.reason = winner.reason;
+  return out;
+}
+
+function summarise(judge: JudgeConfig): JudgeSummary {
+  return {
+    name: judge.name,
+    provider: judge.provider,
+    model: judge.model,
+    extract: judge.extract,
+    promptHash: createHash('sha256').update(judge.prompt).digest('hex').slice(0, 16),
+  };
+}
+
+async function withRetries<T>(
+  fn: () => Promise<T>,
+  maxAttempts: number,
+  sleep: (ms: number) => Promise<void>,
+  signal: AbortSignal | undefined,
+): Promise<T> {
+  let attempt = 0;
+  for (;;) {
+    attempt++;
+    try {
+      return await fn();
+    } catch (err) {
+      const retryable =
+        !(signal?.aborted ?? false) &&
+        attempt < maxAttempts &&
+        (err instanceof ProviderError ? err.retryable : true);
+      if (!retryable) throw err;
+      await sleep(Math.min(8000, 500 * 2 ** (attempt - 1)));
+    }
+  }
+}
+
+async function parallel<T>(
+  tasks: T[],
+  limit: number,
+  fn: (t: T) => Promise<void>,
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+    while (next < tasks.length) {
+      if (signal?.aborted) return;
+      const task = tasks[next++] as T;
+      await fn(task);
+    }
+  });
+  await Promise.all(workers);
+}
