@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+.next/
+coverage/
+.judgekappa/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.playwright-mcp/
