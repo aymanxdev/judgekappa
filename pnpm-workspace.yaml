@@ -2,4 +2,14 @@ packages:
   - packages/*
   - apps/*
 
+# Never resolve a version published less than seven days ago.
 minimumReleaseAge: 10080
+
+# Dependencies allowed to run install scripts.
+allowBuilds:
+  '@biomejs/biome': true
+  esbuild: true
+
+overrides:
+  vite: '>=7.0.0'
+  esbuild: '>=0.28.1'

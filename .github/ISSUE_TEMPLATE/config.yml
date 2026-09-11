@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/aymanxdev/judgekappa/security/advisories/new
     about: Please report security problems privately, not as a public issue.
   - name: Documentation
-    url: https://judgekappa.dev/docs/
+    url: https://judgekappa.netlify.app/docs/
     about: Install, quickstart, metrics reference, CI gate and FAQ.

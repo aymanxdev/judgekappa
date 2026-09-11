@@ -4,7 +4,7 @@ export const site = {
   tagline: 'Does your judge agree with you?',
   description:
     'judgekappa measures how far your LLM judge agrees with your human labels: Cohen’s kappa, Krippendorff’s alpha, a confusion matrix and the disagreements worth reading.',
-  url: 'https://judgekappa.dev',
+  url: 'https://judgekappa.netlify.app',
   packageName: 'judgekappa',
   version: '0.1.0',
   repo: 'https://github.com/aymanxdev/judgekappa',

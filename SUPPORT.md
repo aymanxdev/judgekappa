@@ -1,6 +1,6 @@
 # Support
 
-- **Docs:** https://judgekappa.dev/docs/ (install, quickstart, metrics reference, CI gate, FAQ)
+- **Docs:** https://judgekappa.netlify.app/docs/ (install, quickstart, metrics reference, CI gate, FAQ)
 - **Try it without a key:** `npx judgekappa demo`
 - **Bugs and feature requests:** https://github.com/aymanxdev/judgekappa/issues
 - **Security problems:** please use private reporting, see `SECURITY.md`

@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "Measure whether your LLM judge agrees with your human labels.",
   "license": "MIT",
-  "packageManager": "pnpm@10.0.0",
+  "packageManager": "pnpm@12.3.4",
   "engines": {
     "node": ">=20",
     "pnpm": ">=9"
@@ -29,12 +29,5 @@
     "typescript": "^5.7.0",
     "vite": "^7",
     "vitest": "^4.1.11"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": ["@biomejs/biome", "esbuild"],
-    "overrides": {
-      "vite": ">=7.0.0",
-      "esbuild": ">=0.28.1"
-    }
   }
 }

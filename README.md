@@ -144,7 +144,7 @@ const ci = bootstrapCI(human.length, (idx) =>
 
 `runJudges`, `computeReport`, `renderHtml`, `renderTerminal`, `loadItems`,
 `loadConfig` and a `fakeProvider` for tests are exported too. See
-[the docs](https://judgekappa.dev/docs/#library).
+[the docs](https://judgekappa.netlify.app/docs/#library).
 
 ## CI
 
@@ -167,6 +167,6 @@ bootstrap are checked by hand computed cases. See `packages/core/test`.
 
 ## Project
 
-- [Docs and live demo](https://judgekappa.dev)
+- [Docs and live demo](https://judgekappa.netlify.app)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 - MIT licensed. No telemetry, no accounts, no cookies.
