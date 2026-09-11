@@ -16,7 +16,11 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "keywords": [
     "llm",
     "evaluation",
@@ -49,7 +53,9 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepack": "node -e \"const fs=require('fs');for(const f of ['README.md','LICENSE'])fs.copyFileSync('../../'+f,f)\"",
+    "postpack": "node -e \"const fs=require('fs');for(const f of ['README.md','LICENSE'])fs.rmSync(f,{force:true})\""
   },
   "dependencies": {
     "yaml": "^2.6.0"

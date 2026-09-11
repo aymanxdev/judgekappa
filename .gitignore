@@ -13,3 +13,5 @@ coverage/
 *.key
 .playwright-mcp/
 next-env.d.ts
+packages/cli/README.md
+packages/cli/LICENSE
