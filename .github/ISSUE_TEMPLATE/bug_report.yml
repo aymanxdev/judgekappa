@@ -1,0 +1,42 @@
+name: Bug report
+description: Something judgekappa does is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. A minimal items file and judges.yaml that reproduce the problem make this much faster to fix.
+        Please remove any real API keys, personal data or confidential content before posting.
+  - type: input
+    id: version
+    attributes:
+      label: judgekappa version
+      description: Output of `judgekappa --version`
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version and OS
+      placeholder: Node 22.x on macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the command you ran and the output, with anything sensitive redacted.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A few items and a judges.yaml. The `openai-compatible` provider against a local stub is ideal.
+      render: yaml

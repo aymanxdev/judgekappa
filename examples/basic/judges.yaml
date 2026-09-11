@@ -1,0 +1,36 @@
+# judgekappa judges.yaml
+# Keys are never read from this file. Set ANTHROPIC_API_KEY or OPENAI_API_KEY
+# in your environment, or name a variable with apiKeyEnv.
+
+labels: [pass, fail]      # list from best to worst; add labelType: ordinal for graded scales
+
+judges:
+  - name: haiku-4.5 · rubric
+    provider: anthropic
+    model: claude-haiku-4-5
+    promptFile: prompts/rubric.md
+    maxTokens: 300
+    extract:
+      type: regex
+      pattern: 'VERDICT:\s*(pass|fail)'
+
+  - name: gpt-5-mini · rubric
+    provider: openai
+    model: gpt-5-mini
+    promptFile: prompts/rubric.md
+    maxTokens: 300
+    extract:
+      type: regex
+      pattern: 'VERDICT:\s*(pass|fail)'
+
+  # Any OpenAI compatible server works too, for example Ollama:
+  # - name: local llama
+  #   provider: openai-compatible
+  #   baseUrl: http://localhost:11434/v1
+  #   model: llama3.1
+  #   promptFile: prompts/rubric.md
+
+# Floors for judgekappa gate (CI). Remove to disable.
+gate:
+  kappa: 0.6
+  perCategory: 0.4

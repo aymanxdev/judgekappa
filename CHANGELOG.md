@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to `@aymanx/judgekappa` are recorded here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project uses [semantic versioning](https://semver.org/). Entries are
+generated from changesets; do not edit released sections by hand.
+
+## 0.1.0
+
+First release.
+
+### Added
+
+- Stats: accuracy, Cohen's kappa (unweighted, linear, quadratic),
+  Krippendorff's alpha (nominal, ordinal, interval, any number of raters,
+  missing values), seeded percentile bootstrap intervals, agreement bands.
+- Runner: Anthropic, OpenAI and OpenAI compatible providers over plain
+  `fetch`, N samples with majority vote and self consistency, retries with
+  backoff, content hash file cache, regex, JSON and label extraction rules.
+- Input: CSV and JSONL items with one or more human raters and an optional
+  category; validated `judges.yaml` with an optional gate section.
+- Report model: per judge kappa with intervals, alpha, chance agreement,
+  confusion matrix, per category kappa, judge versus judge agreement,
+  disagreements with lenient or harsh direction, human ceiling.
+- Outputs: 80 column terminal report, self contained HTML report with
+  filterable disagreements, JSON, CSV.
+- CLI: `run`, `report`, `compare`, `gate`, `init`, `demo`.
+- Security: keys from environment only, redaction, no code execution from
+  config, escaped HTML with a hash pinned content security policy, CSV
+  formula neutralisation. See `SECURITY.md`.
