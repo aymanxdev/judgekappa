@@ -10,7 +10,7 @@ Cohen's kappa, Krippendorff's alpha, per category agreement, judge versus judge
 agreement, bootstrap confidence intervals, and a side by side of every case
 where the judge and the human differ.
 
-![judgekappa: your best judge is not the obvious one](docs/assets/hero.png)
+![judgekappa: your best judge is not the obvious one](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/hero.png)
 
 Every eval tool assumes the judge is right. judgekappa sits next to Promptfoo,
 DeepEval and your own harness and grades the grader.
@@ -43,7 +43,7 @@ judgekappa run --items labels.csv --judges judges.yaml --html out/report.html
 No key to hand? `judgekappa demo` prints a complete report over synthetic data,
 and `judgekappa init` writes a 24 item example you can run as is.
 
-![terminal report](docs/assets/terminal.png)
+![terminal report](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/terminal.png)
 
 ## Why kappa and not accuracy
 

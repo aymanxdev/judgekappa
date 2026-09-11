@@ -1,0 +1,48 @@
+# Deploys apps/site/out to GitHub Pages. Manual until Pages is switched on
+# for the repository (Settings > Pages > Source: GitHub Actions). Assumes a
+# custom domain or a user site; for a project site at /judgekappa/ set the
+# SITE_BASE_PATH variable to /judgekappa in the repository settings first.
+name: Deploy site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm build:site
+        env:
+          SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/site/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
