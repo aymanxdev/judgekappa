@@ -8,7 +8,7 @@ export default defineConfig({
   dts: { entry: { index: 'src/index.ts' } },
   sourcemap: true,
   clean: true,
-  target: 'node20',
+  target: 'node22',
   noExternal: ['@judgekappa/core', '@judgekappa/report'],
   banner: ({ format }) => (format === 'esm' ? { js: '' } : {}),
 });

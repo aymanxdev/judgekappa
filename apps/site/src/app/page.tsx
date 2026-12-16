@@ -19,7 +19,7 @@ export default function Home() {
           <div className={styles.heroCopy}>
             <div className={styles.badge}>
               <i />
-              <span>MIT licensed · Node 20+ · no accounts, no telemetry</span>
+              <span>MIT licensed · Node 22+ · no accounts, no telemetry</span>
             </div>
             <h1 className={styles.title}>
               Does your judge agree with <em>you</em>?

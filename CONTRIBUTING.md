@@ -15,7 +15,7 @@ pnpm lint             # biome (format + lint); pnpm lint:fix to apply
 pnpm typecheck
 ```
 
-Node 20 or newer. The workspace pins `minimumReleaseAge` to seven days so a
+Node 22 or newer. The workspace pins `minimumReleaseAge` to seven days so a
 freshly published dependency version is never resolved.
 
 ## Layout
