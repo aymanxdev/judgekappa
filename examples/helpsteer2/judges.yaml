@@ -1,0 +1,37 @@
+# judgekappa judges.yaml for the HelpSteer2 example.
+# Keys are never read from this file. Set ANTHROPIC_API_KEY in your environment.
+#
+# Current Claude models think before they answer, and that thinking counts
+# towards maxTokens, so it is set well above the length of the verdict. They
+# also reject a temperature setting, so none is given.
+
+labels: ['4', '3', '2', '1', '0']   # best to worst
+labelType: ordinal                  # near misses count as partly right
+
+judges:
+  - name: haiku-5.5 · rubric
+    provider: anthropic
+    model: claude-haiku-5-5
+    promptFile: prompts/rubric.md
+    maxTokens: 8000
+    extract:
+      type: regex
+      pattern: 'SCORE:\s*([0-4])'
+
+  - name: sonnet-5.5 · rubric
+    provider: anthropic
+    model: claude-sonnet-5-5
+    promptFile: prompts/rubric.md
+    maxTokens: 8000
+    extract:
+      type: regex
+      pattern: 'SCORE:\s*([0-4])'
+
+  - name: sonnet-5.5 · zero-shot
+    provider: anthropic
+    model: claude-sonnet-5-5
+    promptFile: prompts/zero-shot.md
+    maxTokens: 8000
+    extract:
+      type: regex
+      pattern: 'SCORE:\s*([0-4])'

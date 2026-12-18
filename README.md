@@ -42,6 +42,8 @@ judgekappa run --items labels.csv --judges judges.yaml --html out/report.html
 
 No key to hand? `judgekappa demo` prints a complete report over synthetic data,
 and `judgekappa init` writes a 24 item example you can run as is.
+For real human labels, [`examples/helpsteer2`](examples/helpsteer2) runs three
+Claude judges over 200 responses scored by NVIDIA's HelpSteer2 annotators.
 
 ![terminal report](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/terminal.png)
 
