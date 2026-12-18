@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { loadConfig } from '@judgekappa/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseArgs } from '../src/args.js';
 import { main } from '../src/cli.js';
@@ -118,6 +120,17 @@ describe('judgekappa cli', () => {
     expect(await main(['init', target], again)).toBe(1);
     expect(again.err).toContain('exists');
     expect(await main(['init', target, '--force'], fakeIo())).toBe(0);
+    // The scaffolded config must pass validation.
+    await expect(loadConfig(join(target, 'judges.yaml'))).resolves.toBeDefined();
+  });
+
+  it('every example config in the repository loads', async () => {
+    const root = join(import.meta.dirname, '..', '..', '..', 'examples');
+    for (const dir of await readdir(root)) {
+      const file = join(root, dir, 'judges.yaml');
+      if (!existsSync(file)) continue;
+      await expect(loadConfig(file), file).resolves.toBeDefined();
+    }
   });
 });
 

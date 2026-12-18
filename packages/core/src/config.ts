@@ -21,7 +21,8 @@ const PROVIDERS: ReadonlySet<string> = new Set([
 const MAX_LABELS = 32;
 const MAX_JUDGES = 32;
 const MAX_PROMPT_BYTES = 200_000;
-const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._:/@+-]{0,79}$/;
+// The middle dot is allowed because names like 'haiku-4.5 · rubric' are the documented style.
+const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._:/@+\u00b7-]{0,79}$/;
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -162,7 +163,7 @@ async function parseJudge(
   if (!isRecord(value)) fail(where, 'must be an object');
   const name = optionalString(value, 'name', where);
   if (!name || !NAME_RE.test(name)) {
-    fail(where, "'name' is required: letters, digits, spaces and . _ : / @ + -, up to 80 chars");
+    fail(where, "'name' is required: letters, digits, spaces and . _ : / @ + · -, up to 80 chars");
   }
   if (seen.has(name)) fail(where, `duplicate judge name '${name}'`);
   seen.add(name);
