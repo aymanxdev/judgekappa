@@ -25,9 +25,9 @@ export default function Home() {
               Does your judge agree with <em>you</em>?
             </h1>
             <p className={styles.lede}>
-              Point judgekappa at your human labels and your LLM judge. It reports Cohen&apos;s kappa,
-              Krippendorff&apos;s alpha, a confusion matrix and the disagreements worth reading. One
-              command, one table, no dashboard to log into.
+              Point judgekappa at your human labels and your LLM judge. It reports Cohen&apos;s
+              kappa, Krippendorff&apos;s alpha, a confusion matrix and the disagreements worth
+              reading. One command, one table, no dashboard to log into.
             </p>
             <div className={styles.installWrap}>
               <InstallBlock />

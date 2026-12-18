@@ -100,8 +100,8 @@ export default function Docs() {
           <InstallBlock card />
           <p className={styles.lede} style={{ fontSize: 14 }}>
             No key yet? <code>judgekappa demo</code> prints a complete report over synthetic data so
-            you can see the output before wiring up a provider. <code>judgekappa init</code> writes a
-            24 item example with a judges file you can run straight away.
+            you can see the output before wiring up a provider. <code>judgekappa init</code> writes
+            a 24 item example with a judges file you can run straight away.
           </p>
         </Section>
 
@@ -132,8 +132,8 @@ export default function Docs() {
                 <h3>Describe the judge</h3>
                 <p>
                   A judge is a provider, a model, a prompt and a rule for pulling the label out of
-                  the reply. Declare as many as you like and judgekappa will rank them. Keys come from
-                  the environment only, never from this file.
+                  the reply. Declare as many as you like and judgekappa will rank them. Keys come
+                  from the environment only, never from this file.
                 </p>
                 <Code>
                   <C.c>{'# judges.yaml\n'}</C.c>
@@ -230,9 +230,9 @@ export default function Docs() {
               <div className={styles.k}>ceiling</div>
               <h3>Measures against people</h3>
               <p>
-                Your annotators disagree too. With two or more raters per item judgekappa prints their
-                alpha as the ceiling, so you stop chasing 1.00 and start asking whether the judge is
-                as good as a second person.
+                Your annotators disagree too. With two or more raters per item judgekappa prints
+                their alpha as the ceiling, so you stop chasing 1.00 and start asking whether the
+                judge is as good as a second person.
               </p>
             </div>
             <div className={styles.info}>
@@ -580,8 +580,8 @@ export default function Docs() {
           lede={
             <>
               Set a floor per metric and per category in <code>judges.yaml</code>.{' '}
-              <code>judgekappa gate</code> exits non zero when any floor is breached, and prints only
-              the rows that broke.
+              <code>judgekappa gate</code> exits non zero when any floor is breached, and prints
+              only the rows that broke.
             </>
           }
         >
@@ -695,16 +695,16 @@ export default function Docs() {
               <h3>How many labelled items do I need?</h3>
               <p>
                 Around 100 for a usable kappa on two classes, 150 on three, and 400 or more before
-                you trust a per category split. judgekappa prints a confidence interval so you can see
-                when n is too small.
+                you trust a per category split. judgekappa prints a confidence interval so you can
+                see when n is too small.
               </p>
             </div>
             <div className={styles.qa}>
               <h3>Does it call the model for me?</h3>
               <p>
                 Yes, through Anthropic, OpenAI, or any OpenAI compatible endpoint such as Ollama or
-                vLLM. Or feed <code>judgekappa report</code> a run file you produced elsewhere and it
-                stays entirely offline.
+                vLLM. Or feed <code>judgekappa report</code> a run file you produced elsewhere and
+                it stays entirely offline.
               </p>
             </div>
             <div className={styles.qa}>

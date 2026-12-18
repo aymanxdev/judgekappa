@@ -11,8 +11,8 @@ export default function Terms() {
   return (
     <LegalPage kicker="legal" title="Terms of use" updated="11 September 2026">
       <p className="note">
-        judgekappa is free software under the MIT licence. These notes cover the website; the licence
-        covers the code.
+        judgekappa is free software under the MIT licence. These notes cover the website; the
+        licence covers the code.
       </p>
 
       <h2>The software</h2>
@@ -31,8 +31,8 @@ export default function Terms() {
           code, so you may quote and reuse it with attribution.
         </li>
         <li>
-          The judgekappa name and the logo mark identify this project. Please do not use them in a way
-          that suggests your product or fork is the official one.
+          The judgekappa name and the logo mark identify this project. Please do not use them in a
+          way that suggests your product or fork is the official one.
         </li>
         <li>
           Model names and provider names that appear in examples belong to their respective owners
@@ -46,9 +46,9 @@ export default function Terms() {
 
       <h2>Third party services</h2>
       <p>
-        judgekappa can send requests to model providers on your behalf. Your use of those providers is
-        governed by their terms and pricing, not ours, and you are responsible for the keys you set
-        in your environment and the cost of the requests they authorise.
+        judgekappa can send requests to model providers on your behalf. Your use of those providers
+        is governed by their terms and pricing, not ours, and you are responsible for the keys you
+        set in your environment and the cost of the requests they authorise.
       </p>
 
       <h2>Contributions</h2>

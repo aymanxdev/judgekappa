@@ -11,8 +11,8 @@ export default function Privacy() {
   return (
     <LegalPage kicker="legal" title="Privacy" updated="11 September 2026">
       <p className="note">
-        Short version: this site sets no cookies and runs no analytics. The judgekappa tool sends data
-        only to the model providers you configure, and only the data you point it at.
+        Short version: this site sets no cookies and runs no analytics. The judgekappa tool sends
+        data only to the model providers you configure, and only the data you point it at.
       </p>
 
       <h2>This website</h2>
@@ -34,14 +34,14 @@ export default function Privacy() {
           check and no phone home of any kind.
         </li>
         <li>
-          When you run <code>judgekappa run</code>, the items you supply (input, output and the prompt
-          around them) are sent to the model provider named in your judges file, using the API key
-          from your environment. Nothing is sent anywhere else. What a provider does with those
-          requests is governed by that provider&apos;s terms.
+          When you run <code>judgekappa run</code>, the items you supply (input, output and the
+          prompt around them) are sent to the model provider named in your judges file, using the
+          API key from your environment. Nothing is sent anywhere else. What a provider does with
+          those requests is governed by that provider&apos;s terms.
         </li>
         <li>
-          Responses are cached on disk under <code>.judgekappa/cache</code> in your project so reruns
-          are free. Delete that directory at any time. It is listed in the ignore file that{' '}
+          Responses are cached on disk under <code>.judgekappa/cache</code> in your project so
+          reruns are free. Delete that directory at any time. It is listed in the ignore file that{' '}
           <code>judgekappa init</code> writes, so it does not end up in your repository by accident.
         </li>
         <li>
