@@ -1,6 +1,8 @@
 version: 2
 updates:
   # Monthly, grouped, capped: one or two pull requests a month, not a burst.
+  # Nothing younger than seven days is proposed, matching pnpm's minimumReleaseAge.
+  # Actions are pinned to commit SHAs; Dependabot updates the SHA and its comment.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -9,6 +11,8 @@ updates:
       all-npm:
         patterns: ['*']
     open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -17,3 +21,5 @@ updates:
       all-actions:
         patterns: ['*']
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7

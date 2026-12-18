@@ -1,0 +1,45 @@
+# Opens or updates the "Release: version packages" pull request whenever a
+# changeset lands on main. It never publishes and never sees an npm
+# credential; publishing is release.yml, after that pull request is merged.
+name: Version
+
+on:
+  push:
+    branches: [main]
+    paths: ['.changeset/**']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: version
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Version pull request
+    # Does not start a runner until the repository variable RELEASES_ENABLED
+    # is "true" (Settings > Secrets and variables > Actions > Variables).
+    if: github.repository == 'aymanxdev/judgekappa' && vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # Commits go through the GitHub API, so they are signed by GitHub.
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version-script: pnpm version-packages
+          pr-title: 'Release: version packages'
+          commit-message: 'Version packages'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

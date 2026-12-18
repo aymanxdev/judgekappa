@@ -1,46 +1,92 @@
+# Stages a new judgekappa version on npm when packages/cli/package.json changes
+# on main, normally by merging the version pull request.
+#
+# - No npm token exists anywhere: npm trusted publishing (OIDC) authenticates
+#   this workflow file, in the `npm` environment, in this repository.
+# - npm is configured to allow this workflow to stage only. A staged version
+#   is not public until a maintainer approves it on npmjs.com with a passkey.
+# - Every release carries a signed provenance statement linking the package
+#   to the commit and workflow run that built it.
 name: Release
 
 on:
   push:
     branches: [main]
+    paths: ['packages/cli/package.json']
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
 
-concurrency: release-${{ github.ref }}
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
-    name: Version or publish
-    runs-on: ubuntu-latest
-    # Does not start a runner at all until the repository variable
-    # RELEASES_ENABLED is set to "true" (Settings > Secrets and variables >
-    # Actions > Variables) alongside the NPM_TOKEN secret.
+  stage:
+    name: Stage on npm
+    # Does not start a runner until the repository variable RELEASES_ENABLED
+    # is "true" (Settings > Secrets and variables > Actions > Variables).
     if: github.repository == 'aymanxdev/judgekappa' && vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # Restricted to main in the repository settings, and named in the npm
+    # trusted publisher, so no other branch can obtain a publishing identity.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No dependency cache in this job: a poisoned cache must never reach a
+      # build that gets published.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
       - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm test
-      - name: Create version PR or publish
-        uses: changesets/action@v2
-        with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: 'Release: version packages'
-          commit: 'Version packages'
+      - run: pnpm audit --audit-level=moderate
+
+      - name: Skip a version that is already on npm
+        id: check
+        working-directory: packages/cli
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if pnpm view "judgekappa@$version" version >/dev/null 2>&1; then
+            echo "judgekappa@$version is already on npm, nothing to stage." >> "$GITHUB_STEP_SUMMARY"
+            echo "stage=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "stage=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the package contents
+        if: steps.check.outputs.stage == 'true'
+        working-directory: packages/cli
+        run: |
+          pnpm stage publish --dry-run --json --no-git-checks > "$RUNNER_TEMP/dry-run.json"
+          node ../../.github/scripts/check-package.mjs "$RUNNER_TEMP/dry-run.json"
+
+      - name: Stage on npm
+        if: steps.check.outputs.stage == 'true'
+        working-directory: packages/cli
+        # The checkout is exactly the pushed commit, so pnpm's local git
+        # checks (clean tree, branch, upstream) add nothing here.
+        run: pnpm stage publish --provenance --no-git-checks
+
+      - name: Ask for approval
+        if: steps.check.outputs.stage == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          {
+            echo "### judgekappa@$VERSION is staged on npm"
+            echo
+            echo "It is not public yet. Approve it on npmjs.com (judgekappa > Staged Packages)"
+            echo "with your passkey, or reject it if anything looks wrong."
+          } >> "$GITHUB_STEP_SUMMARY"

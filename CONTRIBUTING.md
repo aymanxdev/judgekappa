@@ -52,8 +52,9 @@ The published package bundles core and report, so users install one thing.
 
 This repository uses [changesets](https://github.com/changesets/changesets).
 For any user visible change run `pnpm changeset`, pick a bump, and write a
-line for the changelog. Releases are cut by the release workflow from the
-version PR that changesets opens.
+line for the changelog. The version workflow opens a version PR; merging it
+lets the release workflow stage the new version on npm, where a maintainer
+approves it with 2FA before it goes public.
 
 ## Commit and PR hygiene
 

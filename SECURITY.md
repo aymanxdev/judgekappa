@@ -70,7 +70,10 @@ The published package has one runtime dependency, the `yaml` parser. Dev
 dependencies are audited in CI (`pnpm audit --audit-level=moderate`) and
 kept current by Dependabot. pnpm's `minimumReleaseAge` is set to seven days
 so a freshly published (possibly compromised) version is never pulled in
-automatically. Releases are published with npm provenance from GitHub
-Actions.
+automatically. Releases are built by GitHub Actions and staged on npm
+through trusted publishing, so no npm token exists to steal; each version
+carries a signed provenance statement and becomes public only after a
+maintainer approves it with a passkey. Workflow actions are pinned to
+commit SHAs.
 
 See `docs/security-audit.md` for the audit note from the initial release.

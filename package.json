@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "Measure whether your LLM judge agrees with your human labels.",
   "license": "MIT",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22",
     "pnpm": ">=9"
@@ -19,8 +19,7 @@
     "lint:fix": "biome check --write .",
     "audit": "pnpm audit --audit-level=moderate",
     "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "version-packages": "changeset version"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
