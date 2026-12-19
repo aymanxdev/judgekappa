@@ -12,6 +12,7 @@ import type {
 } from '../types.js';
 import { type Cache, cacheKey, noCache } from './cache.js';
 import { extractLabel } from './extract.js';
+import { problemWithNodeVersion } from './node-version.js';
 import {
   type ProviderFactory,
   apiKeyVariableForJudge,
@@ -80,6 +81,11 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
 
   if (!Number.isInteger(samples) || samples < 1 || samples > 25) {
     throw new Error('samples must be an integer between 1 and 25');
+  }
+
+  const nodeVersionProblem = problemWithNodeVersion(process.versions.node);
+  if (nodeVersionProblem) {
+    throw new Error(nodeVersionProblem);
   }
 
   const approvedKeyDestinations = new Set(options.approvedKeyDestinations ?? []);

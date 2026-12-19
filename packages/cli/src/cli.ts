@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline/promises';
-import { ConfigError, ItemsError, ProviderError, redact } from '@judgekappa/core';
+import {
+  ConfigError,
+  ItemsError,
+  ProviderError,
+  problemWithNodeVersion,
+  redact,
+} from '@judgekappa/core';
 import { ArgsError } from './args.js';
 import * as compare from './commands/compare.js';
 import * as demo from './commands/demo.js';
@@ -61,6 +67,11 @@ export async function main(
   argv: string[],
   commandEnvironment: CommandEnvironment,
 ): Promise<number> {
+  const nodeVersionProblem = problemWithNodeVersion(process.versions.node);
+  if (nodeVersionProblem) {
+    commandEnvironment.printMessage(`error: ${nodeVersionProblem}\n`);
+    return 1;
+  }
   const [first, ...rest] = argv;
   if (!first || first === '--help' || first === '-h' || first === 'help') {
     commandEnvironment.printOutput(usage());

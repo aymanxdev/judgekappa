@@ -8,6 +8,7 @@ export {
   validateExtractRule,
 } from './extract.js';
 export type { Extracted } from './extract.js';
+export { problemWithNodeVersion } from './node-version.js';
 export * from './providers/index.js';
 export { aggregate, runJudges } from './run.js';
 export type { RunOptions, RunProgress } from './run.js';

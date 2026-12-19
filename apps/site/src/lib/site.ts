@@ -34,7 +34,7 @@ export const installers: Record<InstallerKey, { label: string; cmd: string; note
   npm: {
     label: 'npm',
     cmd: `npm install -D ${site.packageName}`,
-    note: 'Works anywhere Node 22 or newer runs. One runtime dependency (a YAML parser), nothing to compile.',
+    note: 'Works anywhere Node 22 or newer runs (on Node 26, 26.15.1 or newer). One runtime dependency (a YAML parser), nothing to compile.',
   },
   npx: {
     label: 'npx',

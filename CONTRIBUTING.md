@@ -15,8 +15,10 @@ pnpm lint             # biome (format + lint); pnpm lint:fix to apply
 pnpm typecheck
 ```
 
-Node 22 or newer. The workspace pins `minimumReleaseAge` to seven days so a
-freshly published dependency version is never resolved.
+Node 22 or newer (on Node 26, 26.15.1 or newer: earlier 26 releases have a
+critical JSON.parse flaw, CVE-2026-143945, and judgekappa refuses to run on
+them). The workspace pins `minimumReleaseAge` to seven days so a freshly
+published dependency version is never resolved.
 
 ## Layout
 

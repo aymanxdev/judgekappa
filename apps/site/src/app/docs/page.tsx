@@ -95,7 +95,7 @@ export default function Docs() {
           id="install"
           kicker="01 · install"
           title="Pick your installer"
-          lede="judgekappa is a single package with one runtime dependency and no native code, so every route below takes a few seconds. Node 22 or newer."
+          lede="judgekappa is a single package with one runtime dependency and no native code, so every route below takes a few seconds. Node 22 or newer (on Node 26, 26.15.1 or newer, for a JSON.parse security fix)."
         >
           <InstallBlock card />
           <p className={styles.lede} style={{ fontSize: 14 }}>

@@ -7,6 +7,7 @@ import {
   firstJsonObject,
   lastLabelMention,
   memoryCache,
+  problemWithNodeVersion,
   redact,
   renderPrompt,
   runJudges,
@@ -90,6 +91,17 @@ describe('prompt templates', () => {
   it('leaves item text that looks like a placeholder alone', () => {
     const item: Item = { id: 'z', input: 'say {{output}}', output: 'hi', humanLabels: ['pass'] };
     expect(renderPrompt('{{input}}', item, LABELS)).toBe('say {{output}}');
+  });
+});
+
+describe('problemWithNodeVersion', () => {
+  it('refuses only the Node versions with the JSON.parse flaw', () => {
+    for (const vulnerableVersion of ['26.0.0', '26.13.0', 'v26.14.0', '26.15.0']) {
+      expect(problemWithNodeVersion(vulnerableVersion)).toMatch(/CVE-2026-143945/);
+    }
+    for (const safeVersion of ['22.0.0', '22.24.0', '24.16.0', '26.15.1', '26.16.0', '27.0.0']) {
+      expect(problemWithNodeVersion(safeVersion)).toBeUndefined();
+    }
   });
 });
 

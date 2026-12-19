@@ -39,7 +39,7 @@
     "url": "https://github.com/aymanxdev/judgekappa/issues"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22 <26 || >=26.15.1"
   },
   "publishConfig": {
     "access": "public",
