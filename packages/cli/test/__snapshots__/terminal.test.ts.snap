@@ -25,11 +25,11 @@ JUDGE VERSUS JUDGE   kappa between judges, 480 items
 ────────────────────────────────────────────────────────────────────────────────
 CONFUSION MATRIX   haiku-4.5 · rubric-v3   rows human / cols judge
 
-              pass  warn  fail   │       n
-  human pass   209     9     9   │     227
-  human warn     6    90     4   │     100
-  human fail     9    13   108   │     130
-  ───────────────────────────────┼────────
+               pass  warn  fail   │       n
+  human pass    209     9     9   │     227
+  human warn      6    90     4   │     100
+  human fail      9    13   108   │     130
+  ────────────────────────────────┼────────
   judge total   224   112   121   │     457
 
   on diagonal 407 (89.1%)   off diagonal 50 (10.9%)

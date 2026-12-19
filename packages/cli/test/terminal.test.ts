@@ -27,6 +27,20 @@ describe('renderTerminal', () => {
     expect(stripAnsi(coloured)).toBe(plain);
   });
 
+  it('lines up every row of the confusion matrix', () => {
+    const reportText = renderTerminal(report, { colour: false });
+    const confusionMatrixSection = (reportText.split('CONFUSION MATRIX')[1] as string).split(
+      'on diagonal',
+    )[0] as string;
+    const isDivider = (character: string) => character === '│' || character === '┼';
+    const matrixLines = confusionMatrixSection
+      .split('\n')
+      .filter((line) => [...line].some(isDivider));
+    const dividerColumns = new Set(matrixLines.map((line) => [...line].findIndex(isDivider)));
+    expect(matrixLines.length).toBeGreaterThan(2);
+    expect(dividerColumns.size).toBe(1);
+  });
+
   it('ranks judges best first and names the weak category', () => {
     const text = renderTerminal(report, { colour: false });
     const table = text.split('CONFUSION MATRIX')[0] as string;

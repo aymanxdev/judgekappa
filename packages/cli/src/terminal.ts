@@ -188,8 +188,11 @@ function renderMatrix(
   line();
   const labels = report.labels;
   const w = Math.max(6, ...labels.map((l) => l.length + 2));
-  const rowHead = Math.max(12, ...labels.map((l) => l.length + 8));
-  line(`${''.padEnd(rowHead)}${labels.map((l) => l.padStart(w)).join('')}   │${'n'.padStart(8)}`);
+  // Wide enough for 'judge total' and every 'human <label>' row head.
+  const rowLabelWidth = Math.max('judge total'.length + 2, ...labels.map((l) => l.length + 8));
+  line(
+    `${''.padEnd(rowLabelWidth)}${labels.map((l) => l.padStart(w)).join('')}   │${'n'.padStart(8)}`,
+  );
   j.matrix.counts.forEach((row, r) => {
     const cells = row.map((v, c) => {
       const s = String(v).padStart(w);
@@ -200,12 +203,12 @@ function renderMatrix(
       return s;
     });
     line(
-      `  ${`human ${labels[r] ?? ''}`.padEnd(rowHead - 2)}${cells.join('')}   │${String(j.matrix.rowTotals[r] ?? 0).padStart(8)}`,
+      `  ${`human ${labels[r] ?? ''}`.padEnd(rowLabelWidth - 2)}${cells.join('')}   │${String(j.matrix.rowTotals[r] ?? 0).padStart(8)}`,
     );
   });
-  line(p.rule(`  ${'─'.repeat(rowHead - 2 + w * labels.length + 3)}┼${'─'.repeat(8)}`));
+  line(p.rule(`  ${'─'.repeat(rowLabelWidth - 2 + w * labels.length + 3)}┼${'─'.repeat(8)}`));
   line(
-    `  ${'judge total'.padEnd(rowHead - 2)}${j.matrix.colTotals.map((v) => String(v).padStart(w)).join('')}   │${String(j.matrix.n).padStart(8)}`,
+    `  ${'judge total'.padEnd(rowLabelWidth - 2)}${j.matrix.colTotals.map((v) => String(v).padStart(w)).join('')}   │${String(j.matrix.n).padStart(8)}`,
   );
   line();
   const onDiag = j.matrix.counts.reduce((s, row, i) => s + (row[i] ?? 0), 0);
