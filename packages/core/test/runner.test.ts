@@ -94,6 +94,68 @@ describe('prompt templates', () => {
 });
 
 describe('runJudges', () => {
+  it('redacts a key echoed in a reply before it is cached or saved', async () => {
+    // Built from parts so secret scanners do not flag this fake key.
+    const echoedKey = ['sk-ant-api03', 'abcdefghijklmnopqrstuvwxyz'].join('-');
+    const provider = fakeProvider(() => `PASS (debug: ${echoedKey})`);
+    const cache = memoryCache();
+    const opts = {
+      items,
+      judges: [judge()],
+      labels: LABELS,
+      cache,
+      providerFactory: () => provider,
+    };
+    const first = await runJudges(opts);
+    const replay = await runJudges(opts);
+    for (const runResult of [first, replay]) {
+      expect(JSON.stringify(runResult)).not.toContain(echoedKey);
+      expect(runResult.judgments[0]?.label).toBe('pass');
+    }
+  });
+
+  it('reads the label before redacting, so redaction never changes a label', async () => {
+    // The old redaction blanked this whole value, so the label was lost.
+    const provider = fakeProvider(() => 'secret_verdict: fail.because.weak');
+    const run = await runJudges({
+      items: [items[0] as Item],
+      judges: [judge({ extract: { type: 'regex', pattern: 'secret_verdict:\\s*(pass|fail)' } })],
+      labels: LABELS,
+      providerFactory: () => provider,
+    });
+    expect(run.judgments[0]?.label).toBe('fail');
+  });
+
+  it('refuses to send an unapproved key to a third-party host', async () => {
+    process.env.EXAMPLE_PROVIDER_API_KEY = 'example-value-123';
+    const thirdPartyJudge = judge({
+      provider: 'openai-compatible',
+      baseUrl: 'https://llm.example.com/v1',
+      apiKeyEnv: 'EXAMPLE_PROVIDER_API_KEY',
+    });
+    const provider = fakeProvider(() => 'pass');
+    const runWithApprovals = (approvedKeyDestinations: string[]) =>
+      runJudges({
+        items: [items[0] as Item],
+        judges: [thirdPartyJudge],
+        labels: LABELS,
+        providerFactory: () => provider,
+        approvedKeyDestinations,
+      });
+    try {
+      await expect(runWithApprovals([])).rejects.toThrow(/without approval/);
+      await expect(
+        runWithApprovals(['EXAMPLE_PROVIDER_API_KEY@elsewhere.example']),
+      ).rejects.toThrow(/without approval/);
+      expect(provider.calls).toHaveLength(0);
+      await expect(
+        runWithApprovals(['EXAMPLE_PROVIDER_API_KEY@llm.example.com']),
+      ).resolves.toBeTruthy();
+    } finally {
+      Reflect.deleteProperty(process.env, 'EXAMPLE_PROVIDER_API_KEY');
+    }
+  });
+
   it('labels every item, then serves a rerun entirely from cache', async () => {
     const provider = fakeProvider((req) => (req.prompt.includes('bad') ? 'FAIL' : 'PASS'));
     const cache = memoryCache();

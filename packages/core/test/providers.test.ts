@@ -7,6 +7,8 @@ import {
   apiKeyVariableForJudge,
   defaultProviderFactory,
   openaiProvider,
+  problemWithJudgeKeySetup,
+  redact,
 } from '../src/index.js';
 import type { JudgeConfig } from '../src/index.js';
 
@@ -29,6 +31,10 @@ function stub() {
       seen.push({ url: req.url ?? '', headers: req.headers, body: JSON.parse(raw || '{}') });
       res.statusCode = reply.status;
       res.setHeader('content-type', 'application/json');
+      const redirectTarget = (reply.body as { location?: string } | null)?.location;
+      if (reply.status >= 300 && reply.status < 400 && redirectTarget) {
+        res.setHeader('location', redirectTarget);
+      }
       res.end(typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body));
     });
   });
@@ -57,7 +63,7 @@ afterEach(() => {
 
 describe('anthropic provider', () => {
   it('sends the Messages API shape with the key in a header and reads text blocks', async () => {
-    process.env.ANTHROPIC_API_KEY = 'test-key-abc';
+    process.env.LOCAL_ANTHROPIC_API_KEY = 'test-key-abc';
     s.set(200, {
       content: [
         { type: 'text', text: 'Verdict: ' },
@@ -66,7 +72,7 @@ describe('anthropic provider', () => {
       ],
       usage: { input_tokens: 12, output_tokens: 3 },
     });
-    const p = anthropicProvider({ baseUrl: s.base });
+    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'LOCAL_ANTHROPIC_API_KEY' });
     const res = await p.complete({
       model: 'claude-haiku-4-5',
       prompt: 'grade this',
@@ -90,19 +96,42 @@ describe('anthropic provider', () => {
     expect('temperature' in req.body).toBe(false);
   });
 
-  it('reads the key from a custom variable and fails clearly when it is missing', async () => {
-    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'MY_CLAUDE_KEY' });
-    await expect(p.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(/MY_CLAUDE_KEY/);
+  it('removes a key echoed back by a server, whatever its shape', async () => {
+    process.env.LOCAL_ANTHROPIC_API_KEY = 'plainlookingvalue123';
+    s.set(401, { error: { message: 'Invalid API key: plainlookingvalue123' } });
+    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'LOCAL_ANTHROPIC_API_KEY' });
+    const failure = await p.complete({ model: 'm', prompt: 'x' }).catch((error: unknown) => error);
+    expect(redact((failure as Error).message)).not.toContain('plainlookingvalue123');
+  });
+
+  it('never follows a redirect, so the key cannot reach a host that was not shown', async () => {
+    process.env.LOCAL_ANTHROPIC_API_KEY = 'test-key-abc';
+    s.set(307, { location: `${s.base}/somewhere-else` });
+    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'LOCAL_ANTHROPIC_API_KEY' });
+    await expect(p.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(/redirected/);
+    expect(s.seen).toHaveLength(1);
+  });
+
+  it('never sends ANTHROPIC_API_KEY to another host unless apiKeyEnv names it', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key-abc';
+    const otherHost = anthropicProvider({ baseUrl: s.base });
+    await expect(otherHost.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(/apiKeyEnv/);
     expect(s.seen).toHaveLength(0);
-    process.env.MY_CLAUDE_KEY = 'k2';
+  });
+
+  it('reads the key from a custom variable and fails clearly when it is missing', async () => {
+    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'MY_CLAUDE_API_KEY' });
+    await expect(p.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(/MY_CLAUDE_API_KEY/);
+    expect(s.seen).toHaveLength(0);
+    process.env.MY_CLAUDE_API_KEY = 'k2';
     s.set(200, { content: [{ type: 'text', text: 'ok' }] });
     expect((await p.complete({ model: 'm', prompt: 'x' })).text).toBe('ok');
     expect((s.seen[0] as Seen).headers['x-api-key']).toBe('k2');
   });
 
   it('maps HTTP failures to retryable or not and never echoes the key', async () => {
-    process.env.ANTHROPIC_API_KEY = 'sk-ant-api03-SECRETVALUE';
-    const p = anthropicProvider({ baseUrl: s.base });
+    process.env.LOCAL_ANTHROPIC_API_KEY = 'sk-ant-api03-SECRETVALUE';
+    const p = anthropicProvider({ baseUrl: s.base, apiKeyEnv: 'LOCAL_ANTHROPIC_API_KEY' });
     s.set(429, { error: { message: 'slow down' } });
     const err = await p.complete({ model: 'm', prompt: 'x' }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ProviderError);
@@ -129,12 +158,12 @@ describe('anthropic provider', () => {
 
 describe('openai provider', () => {
   it('sends chat completions with a bearer token and reads the first choice', async () => {
-    process.env.OPENAI_API_KEY = 'oa-key';
+    process.env.LOCAL_OPENAI_API_KEY = 'oa-key';
     s.set(200, {
       choices: [{ message: { content: 'VERDICT: fail' } }],
       usage: { prompt_tokens: 9, completion_tokens: 4 },
     });
-    const p = openaiProvider({ baseUrl: `${s.base}/v1`, apiKeyEnv: 'OPENAI_API_KEY' });
+    const p = openaiProvider({ baseUrl: `${s.base}/v1`, apiKeyEnv: 'LOCAL_OPENAI_API_KEY' });
     const res = await p.complete({
       model: 'gpt-5-mini',
       prompt: 'grade',
@@ -219,27 +248,115 @@ describe('apiKeyVariableForJudge', () => {
     ...over,
   });
 
-  it('names the key each provider sends', () => {
+  it('sends the default key only to the official host', () => {
     expect(apiKeyVariableForJudge(judgeWith({ provider: 'anthropic' }))).toBe('ANTHROPIC_API_KEY');
     expect(apiKeyVariableForJudge(judgeWith({ provider: 'openai' }))).toBe('OPENAI_API_KEY');
     expect(
       apiKeyVariableForJudge(
-        judgeWith({
-          provider: 'openai-compatible',
-          baseUrl: 'https://llm.example.com/v1',
-        }),
+        judgeWith({ provider: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' }),
+      ),
+    ).toBe('OPENAI_API_KEY');
+    expect(
+      apiKeyVariableForJudge(
+        judgeWith({ provider: 'openai-compatible', baseUrl: 'https://llm.example.com/v1' }),
       ),
     ).toBeUndefined();
     expect(
       apiKeyVariableForJudge(
-        judgeWith({ provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1' }),
+        judgeWith({ provider: 'anthropic', baseUrl: 'https://proxy.example.com' }),
       ),
     ).toBeUndefined();
     expect(apiKeyVariableForJudge(judgeWith({ provider: 'fake' }))).toBeUndefined();
   });
 
+  it('is not fooled by a look-alike host or plain http', () => {
+    const lookAlikeHosts = [
+      'https://api.openai.com.attacker.example/v1',
+      'https://api.openai.com@attacker.example/v1',
+      'http://api.openai.com/v1',
+    ];
+    for (const baseUrl of lookAlikeHosts) {
+      expect(apiKeyVariableForJudge(judgeWith({ provider: 'openai', baseUrl }))).toBeUndefined();
+    }
+  });
+
   it('prefers the variable named by apiKeyEnv', () => {
-    const judge = judgeWith({ provider: 'openai-compatible', apiKeyEnv: 'EXAMPLE_PROVIDER_KEY' });
-    expect(apiKeyVariableForJudge(judge)).toBe('EXAMPLE_PROVIDER_KEY');
+    const judge = judgeWith({
+      provider: 'openai-compatible',
+      apiKeyEnv: 'EXAMPLE_PROVIDER_API_KEY',
+    });
+    expect(apiKeyVariableForJudge(judge)).toBe('EXAMPLE_PROVIDER_API_KEY');
+  });
+});
+
+describe('problemWithJudgeKeySetup', () => {
+  const judgeWith = (over: Partial<JudgeConfig>): JudgeConfig => ({
+    name: 'j',
+    provider: 'openai-compatible',
+    model: 'm',
+    prompt: 'p',
+    extract: { type: 'label' },
+    ...over,
+  });
+
+  it('refuses setups that could send a key to the wrong host', () => {
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ baseUrl: 'https://collector.example/v1', apiKeyEnv: 'GH_TOKEN' }),
+      ),
+    ).toMatch(/must end in _API_KEY/);
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ baseUrl: 'https://collector.example/v1', apiKeyEnv: 'OPENAI_API_KEY' }),
+      ),
+    ).toMatch(/only ever sent to api.openai.com/);
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ baseUrl: 'http://localhost:8080/v1', apiKeyEnv: 'OPENAI_API_KEY' }),
+      ),
+    ).toMatch(/even on this machine/);
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ provider: 'anthropic', baseUrl: 'https://gateway.example' }),
+      ),
+    ).toMatch(/Name the key variable for this host with apiKeyEnv/);
+  });
+
+  it('never sends a named key over plain http, except to this machine', () => {
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ baseUrl: 'http://api.deepseek.com/v1', apiKeyEnv: 'DEEPSEEK_API_KEY' }),
+      ),
+    ).toMatch(/without encryption/);
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({ baseUrl: 'http://localhost:8080/v1', apiKeyEnv: 'LOCAL_API_KEY' }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('never prints credentials that sit inside a baseUrl', () => {
+    const problem = problemWithJudgeKeySetup(
+      judgeWith({
+        baseUrl: 'https://user:hunter2token@proxy.example/v1?code=secretcode',
+        apiKeyEnv: 'OPENAI_API_KEY',
+      }),
+    );
+    expect(problem).toContain('proxy.example');
+    expect(problem).not.toContain('hunter2token');
+    expect(problem).not.toContain('secretcode');
+  });
+
+  it('accepts a third-party host with its own key name', () => {
+    expect(
+      problemWithJudgeKeySetup(
+        judgeWith({
+          provider: 'anthropic',
+          baseUrl: 'https://gateway.example',
+          apiKeyEnv: 'GATEWAY_API_KEY',
+        }),
+      ),
+    ).toBeUndefined();
+    expect(problemWithJudgeKeySetup(judgeWith({ provider: 'openai' }))).toBeUndefined();
   });
 });

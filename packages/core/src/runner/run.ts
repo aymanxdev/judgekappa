@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { redact } from '../redact.js';
+import { ConfigError } from '../config.js';
+import { redact, removeRememberedSecrets } from '../redact.js';
 import type {
   Item,
   JudgeConfig,
@@ -11,8 +12,14 @@ import type {
 } from '../types.js';
 import { type Cache, cacheKey, noCache } from './cache.js';
 import { extractLabel } from './extract.js';
-import { type ProviderFactory, defaultProviderFactory } from './providers/index.js';
-import { ProviderError } from './providers/types.js';
+import {
+  type ProviderFactory,
+  apiKeyVariableForJudge,
+  defaultProviderFactory,
+  hostForJudge,
+  problemWithJudgeKeySetup,
+} from './providers/index.js';
+import { ProviderError, isOfficialApiKeyName } from './providers/types.js';
 import { renderPrompt } from './template.js';
 
 export interface RunProgress {
@@ -42,6 +49,13 @@ export interface RunOptions {
   /** Receives redacted, human readable warnings. */
   onWarning?: (message: string) => void;
   signal?: AbortSignal;
+  /**
+   * Keys other than ANTHROPIC_API_KEY and OPENAI_API_KEY are only sent to a host
+   * listed here as NAME@host, for example DEEPSEEK_API_KEY@api.deepseek.com.
+   * Without it, a judge that would send such a key stops the run before any
+   * request, so an untrusted judges.yaml cannot send a key anywhere unapproved.
+   */
+  approvedKeyDestinations?: ReadonlyArray<string>;
   /** Injectable sleep for tests. */
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
@@ -66,6 +80,29 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
 
   if (!Number.isInteger(samples) || samples < 1 || samples > 25) {
     throw new Error('samples must be an integer between 1 and 25');
+  }
+
+  const approvedKeyDestinations = new Set(options.approvedKeyDestinations ?? []);
+  for (const judge of options.judges) {
+    // The same rules judgekappa run checks, for callers that build judges in code.
+    const keySetupProblem = problemWithJudgeKeySetup(judge);
+    if (keySetupProblem) {
+      throw new ConfigError(`judge '${judge.name}': ${keySetupProblem}`);
+    }
+    const keyName = apiKeyVariableForJudge(judge);
+    const host = hostForJudge(judge);
+    const keyIsSet = keyName !== undefined && (process.env[keyName] ?? '').trim() !== '';
+    const needsApproval =
+      keyName !== undefined &&
+      host !== undefined &&
+      keyIsSet &&
+      !isOfficialApiKeyName(keyName) &&
+      !approvedKeyDestinations.has(`${keyName}@${host}`);
+    if (needsApproval) {
+      throw new ConfigError(
+        `judge '${judge.name}': ${keyName} would be sent to ${host} without approval. Add '${keyName}@${host}' to approvedKeyDestinations.`,
+      );
+    }
   }
 
   const providers = new Map(options.judges.map((j) => [j.name, factory(j)] as const));
@@ -93,6 +130,7 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
     const prompt = renderPrompt(judge.prompt, item, options.labels);
     const key = cacheKey({
       provider: provider.name,
+      host: hostForJudge(judge) ?? '',
       model: judge.model,
       system: judge.system,
       prompt,
@@ -122,7 +160,9 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
                 ...(judge.temperature !== undefined ? { temperature: judge.temperature } : {}),
                 ...(judge.maxTokens !== undefined ? { maxTokens: judge.maxTokens } : {}),
               });
-              return res.text;
+              // An echoed key is removed before caching; the full redaction rules run on
+              // what is saved, after the label is read, so they cannot change a label.
+              return removeRememberedSecrets(res.text);
             } finally {
               clearTimeout(timer);
               options.signal?.removeEventListener('abort', abort);
@@ -147,10 +187,11 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
       raw === null ? { label: null } : extractLabel(raw, judge.extract, options.labels);
     const sampleResult: Sample = {
       label: extracted.label,
-      raw: raw ?? '',
+      // Cached replies from older versions were never redacted, so redact on the way out too.
+      raw: redact(raw ?? ''),
       cached,
       ...(extracted.confidence !== undefined ? { confidence: extracted.confidence } : {}),
-      ...(extracted.reason !== undefined ? { reason: extracted.reason } : {}),
+      ...(extracted.reason !== undefined ? { reason: redact(extracted.reason) } : {}),
       ...(error !== undefined ? { error } : {}),
     };
     const list = results.get(keyOf(judge.name, item.id)) ?? [];

@@ -3,7 +3,10 @@ import {
   type CompletionResponse,
   type Provider,
   ProviderError,
+  apiKeyVariableForRequest,
+  officialBaseUrl,
   postJson,
+  problemWithApiKeySetup,
   readKey,
 } from './types.js';
 
@@ -12,14 +15,21 @@ export interface AnthropicOptions {
   baseUrl?: string;
 }
 
-/** Anthropic Messages API. Reads ANTHROPIC_API_KEY unless told otherwise. */
+/**
+ * Anthropic Messages API. Sends ANTHROPIC_API_KEY to api.anthropic.com; any
+ * other baseUrl must name its key variable with apiKeyEnv.
+ */
 export function anthropicProvider(options: AnthropicOptions = {}): Provider {
-  const envName = options.apiKeyEnv ?? 'ANTHROPIC_API_KEY';
-  const baseUrl = (options.baseUrl ?? 'https://api.anthropic.com').replace(/\/+$/, '');
+  const baseUrl = (options.baseUrl ?? officialBaseUrl('anthropic')).replace(/\/+$/, '');
+  const keyVariable = apiKeyVariableForRequest('anthropic', baseUrl, options.apiKeyEnv);
+  const keySetupProblem = problemWithApiKeySetup('anthropic', baseUrl, options.apiKeyEnv);
   return {
     name: 'anthropic',
     async complete(req: CompletionRequest): Promise<CompletionResponse> {
-      const key = readKey(envName);
+      if (keySetupProblem || !keyVariable) {
+        throw new ProviderError(`${keySetupProblem}.`, { retryable: false });
+      }
+      const key = readKey(keyVariable);
       const body: Record<string, unknown> = {
         model: req.model,
         max_tokens: req.maxTokens ?? 1024,

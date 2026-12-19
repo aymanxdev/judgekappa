@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { dirname, isAbsolute, resolve } from 'node:path';
+import { readFile, realpath } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { validateExtractRule } from './runner/extract.js';
 import { validateTemplate } from './runner/template.js';
@@ -141,6 +141,19 @@ function parseExtract(value: unknown, where: string): ExtractRule {
   return rule;
 }
 
+/** A line such as `DEEPSEEK_API_KEY=...`, which means the file holds keys, not a prompt. */
+const FILE_HOLDS_API_KEYS_PATTERN = /^\s*(export\s+)?[A-Z][A-Z0-9_]*_API_KEY\s*=/m;
+
+function isOutsideFolder(folder: string, path: string): boolean {
+  const pathFromFolder = relative(folder, path);
+  return (
+    pathFromFolder === '' ||
+    pathFromFolder === '..' ||
+    pathFromFolder.startsWith(`..${sep}`) ||
+    isAbsolute(pathFromFolder)
+  );
+}
+
 async function loadPrompt(
   judge: Record<string, unknown>,
   where: string,
@@ -153,15 +166,34 @@ async function loadPrompt(
   }
   let text: string;
   if (file !== undefined) {
-    const path = isAbsolute(file) ? file : resolve(baseDir, file);
-    const rel = resolve(baseDir);
-    if (!path.startsWith(rel)) {
-      fail(where, `'promptFile' must live inside ${rel}`);
+    const promptPath = isAbsolute(file) ? file : resolve(baseDir, file);
+    const configFolder = resolve(baseDir);
+    if (isOutsideFolder(configFolder, promptPath)) {
+      fail(where, `'promptFile' must live inside ${configFolder}`);
     }
+    let realPromptPath: string;
+    let realConfigFolder: string;
     try {
-      text = await readFile(path, 'utf8');
+      [realPromptPath, realConfigFolder] = await Promise.all([
+        realpath(promptPath),
+        realpath(configFolder),
+      ]);
+      text = await readFile(realPromptPath, 'utf8');
     } catch (err) {
       fail(where, `cannot read promptFile '${file}': ${(err as Error).message}`);
+    }
+    // Checked on the real path too, so a symlink cannot point outside the folder or at a .env.
+    if (isOutsideFolder(realConfigFolder, realPromptPath)) {
+      fail(where, `'promptFile' must live inside ${configFolder}, and not link outside it`);
+    }
+    const isEnvFile = [promptPath, realPromptPath].some((candidatePath) =>
+      /^\.env(\..*)?$/i.test(basename(candidatePath)),
+    );
+    if (isEnvFile || FILE_HOLDS_API_KEYS_PATTERN.test(text)) {
+      fail(
+        where,
+        `'promptFile' looks like a secrets file (.env or NAME_API_KEY=...), so it is never sent`,
+      );
     }
   } else if (inline !== undefined) {
     text = inline;
@@ -226,7 +258,7 @@ async function parseJudge(
   const apiKeyEnv = optionalString(value, 'apiKeyEnv', w);
   if (apiKeyEnv !== undefined) {
     if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(apiKeyEnv)) {
-      fail(w, "'apiKeyEnv' must be an environment variable name like MY_API_KEY");
+      fail(w, "'apiKeyEnv' must be an environment variable name like MY_PROVIDER_API_KEY");
     }
     judge.apiKeyEnv = apiKeyEnv;
   }
@@ -238,12 +270,16 @@ async function parseJudge(
     } catch {
       fail(w, "'baseUrl' is not a valid URL");
     }
+    if (parsed.username !== '' || parsed.password !== '') {
+      fail(w, "'baseUrl' must not contain a username or password; use apiKeyEnv for the key");
+    }
     const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname);
     if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && local)) {
       fail(w, "'baseUrl' must use https (http is allowed for localhost only)");
     }
     judge.baseUrl = baseUrl;
   }
+
   for (const key of ['apiKey', 'api_key', 'key', 'token']) {
     if (key in value) {
       fail(w, `'${key}' is not allowed in config. Keys are read from environment variables only.`);

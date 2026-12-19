@@ -23,8 +23,35 @@ const RULES: ReadonlyArray<{ re: RegExp; to: string }> = [
   { re: /\b[A-Fa-f0-9]{40,}\b/g, to: '[redacted]' },
 ];
 
+/** Shorter values are too likely to match ordinary words in a message. */
+const MINIMUM_REMEMBERED_SECRET_LENGTH = 8;
+const secretValuesReadThisProcess = new Set<string>();
+
+/**
+ * Remember a key value that was actually read, so redact() removes it by value
+ * even when it has no recognisable shape, for example when a server echoes it
+ * back in an error message.
+ */
+export function rememberSecretForRedaction(secretValue: string): void {
+  if (secretValue.length >= MINIMUM_REMEMBERED_SECRET_LENGTH) {
+    secretValuesReadThisProcess.add(secretValue);
+  }
+}
+
+/**
+ * Remove only the exact key values read in this process. Unlike redact(), it
+ * never touches ordinary text, so a model reply can still be read for its label.
+ */
+export function removeRememberedSecrets(text: string): string {
+  let scrubbedText = text;
+  for (const secretValue of secretValuesReadThisProcess) {
+    scrubbedText = scrubbedText.split(secretValue).join('[redacted]');
+  }
+  return scrubbedText;
+}
+
 export function redact(text: string): string {
-  let out = text;
+  let out = removeRememberedSecrets(text);
   for (const { re, to } of RULES) {
     out = out.replace(re, to);
   }

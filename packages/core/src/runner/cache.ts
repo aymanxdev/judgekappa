@@ -10,6 +10,8 @@ export interface Cache {
 
 export interface CacheKeyInput {
   provider: string;
+  /** So a reply cached from one host is never reused for a judge pointed at another. */
+  host: string;
   model: string;
   system: string | undefined;
   prompt: string;
@@ -22,6 +24,7 @@ export interface CacheKeyInput {
 export function cacheKey(input: CacheKeyInput): string {
   const canonical = JSON.stringify([
     input.provider,
+    input.host,
     input.model,
     input.system ?? '',
     input.prompt,

@@ -22,14 +22,42 @@ changelog unless you ask otherwise.
 
 - API keys are read from environment variables: `ANTHROPIC_API_KEY`,
   `OPENAI_API_KEY`, or the variable named by `apiKeyEnv` in `judges.yaml`.
-  `judgekappa run` fills in only those key variables from the nearest `.env`
-  file (current folder up to the repository root; outside a repository, only
-  the current folder). It ignores every other variable in the file, never
-  overrides one already set and never prints values.
-- `OPENAI_API_KEY` is only ever sent to api.openai.com. Any other host gets a
-  key only when `apiKeyEnv` names one.
+  `judgekappa run` fills in only the key variables its judges use, and only
+  names ending in `_API_KEY`, from the nearest `.env` file (current folder up
+  to the repository root; outside a repository, only the current folder). It
+  ignores every other variable in the file, never overrides one already set
+  and never prints values. It never follows a `.env` symlink, never reads a
+  `.env` or climbs through a folder that another user owns (such as `/tmp`),
+  and removes the keys it loaded when the run ends. `judgekappa init` adds
+  `.env` to `.gitignore`.
+- `ANTHROPIC_API_KEY` is only ever sent to api.anthropic.com and
+  `OPENAI_API_KEY` only to api.openai.com, over https, matched by exact
+  hostname. No other host gets them, not even one on your own machine (a
+  local port can be a tunnel to somewhere else).
+- Any other host gets a key only when `apiKeyEnv` names one, and `apiKeyEnv`
+  must end in `_API_KEY`, so a `judges.yaml` cannot ask for `GH_TOKEN`,
+  `DATABASE_URL` and the like. `judgekappa run` checks this before the first
+  request and refuses to start otherwise.
+- A key for any host other than Anthropic or OpenAI is only sent with your
+  approval. `judgekappa run` prints each key and its destination
+  (`key   NAME goes to host`), then asks before sending it. Without a
+  terminal (CI) it refuses unless the command includes
+  `--allow-key NAME@host`. The approval names the host, so a pull request
+  that changes `judges.yaml` cannot send an approved key somewhere else.
+  Library callers get the same rule: `runJudges` refuses to start unless
+  such keys are listed in `approvedKeyDestinations`.
+- Every key value that is read is also removed by value from error messages,
+  warnings, model replies, the cache and run files, even when it has no
+  recognisable shape. A `baseUrl` may not contain a username or password, and
+  messages show only a URL's host. Redirects are never followed, so a key
+  cannot be forwarded to a host that was not shown.
 - A key appearing in a config file (`apiKey`, `api_key`, `key`, `token`) is a
   hard error, so a key cannot be committed by way of judgekappa config.
+- A `promptFile` must sit inside the config's folder (checked on its real
+  path, so a symlink cannot point elsewhere) and may never be a `.env` file
+  or any file with `NAME_API_KEY=` lines, so a config cannot send your keys
+  as prompt text. A named key is never sent over plain http, except to a
+  server on your own machine.
 - Keys are placed only in the request header for the configured provider.
   They are never written to run files, reports, the cache, or stdout.
 - Anything that looks like a credential (`sk-...`, `ghp_...`, `AKIA...`,

@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -166,6 +166,38 @@ describe('config', () => {
     ).resolves.toBeTruthy();
   });
 
+  it('refuses a username or password inside baseUrl', async () => {
+    await expect(
+      parseConfig(
+        {
+          ...base,
+          judges: [
+            {
+              ...base.judges[0],
+              provider: 'openai-compatible',
+              baseUrl: 'https://user:hunter2pass@proxy.example/v1',
+            },
+          ],
+        },
+        '/tmp',
+      ),
+    ).rejects.toThrow(/must not contain a username or password/);
+  });
+
+  it('leaves key setup checks to run, so gate and report accept any config', async () => {
+    await expect(
+      parseConfig(
+        {
+          ...base,
+          judges: [
+            { ...base.judges[0], provider: 'anthropic', baseUrl: 'https://gateway.example' },
+          ],
+        },
+        '/tmp',
+      ),
+    ).resolves.toBeTruthy();
+  });
+
   it('rejects invalid regexes, unknown template variables and duplicate names', async () => {
     await expect(
       parseConfig(
@@ -208,5 +240,30 @@ describe('config', () => {
     );
     await expect(loadConfig(join(dir, 'bad.yaml'))).rejects.toThrow(/must live inside/);
     await expect(loadConfig(join(dir, 'missing.yaml'))).rejects.toThrow(/cannot read config/);
+  });
+
+  it('never uses a secrets file or a file outside the folder as a prompt', async () => {
+    const parentFolder = await mkdtemp(join(tmpdir(), 'judgekappa-prompt-'));
+    const configFolder = join(parentFolder, 'eval');
+    const siblingFolder = join(parentFolder, 'eval-private');
+    await mkdir(configFolder);
+    await mkdir(siblingFolder);
+    await writeFile(join(siblingFolder, 'notes.md'), 'Rate {{output}}');
+    await writeFile(join(configFolder, '.env'), 'EXAMPLE_API_KEY=value\n');
+    await writeFile(join(configFolder, 'keys.md'), 'export EXAMPLE_API_KEY=value\n');
+    await symlink(join(siblingFolder, 'notes.md'), join(configFolder, 'linked.md'));
+    const loadWithPromptFile = async (promptFile: string) => {
+      await writeFile(
+        join(configFolder, 'judges.yaml'),
+        `labels: [pass, fail]\njudges:\n  - {name: j, provider: openai, model: m, promptFile: "${promptFile}"}\n`,
+      );
+      return loadConfig(join(configFolder, 'judges.yaml'));
+    };
+    await expect(loadWithPromptFile('.env')).rejects.toThrow(/secrets file/);
+    await expect(loadWithPromptFile('keys.md')).rejects.toThrow(/secrets file/);
+    await expect(loadWithPromptFile('../eval-private/notes.md')).rejects.toThrow(
+      /must live inside/,
+    );
+    await expect(loadWithPromptFile('linked.md')).rejects.toThrow(/not link outside/);
   });
 });

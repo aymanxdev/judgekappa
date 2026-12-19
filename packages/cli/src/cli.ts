@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createInterface } from 'node:readline/promises';
 import { ConfigError, ItemsError, ProviderError, redact } from '@judgekappa/core';
 import { ArgsError } from './args.js';
 import * as compare from './commands/compare.js';
@@ -106,6 +107,16 @@ export async function main(
   }
 }
 
+async function askYesOrNoInTerminal(question: string): Promise<boolean> {
+  const terminal = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await terminal.question(question);
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    terminal.close();
+  }
+}
+
 const isEntry = process.argv[1] && /[\\/]cli\.(js|ts)$/.test(process.argv[1]);
 if (isEntry) {
   const commandEnvironment: CommandEnvironment = {
@@ -114,6 +125,7 @@ if (isEntry) {
     environmentVariables: process.env,
     isInteractiveTerminal: Boolean(process.stderr.isTTY),
     workingFolder: process.cwd(),
+    ...(process.stdin.isTTY && process.stderr.isTTY ? { askYesOrNo: askYesOrNoInTerminal } : {}),
   };
   main(process.argv.slice(2), commandEnvironment).then(
     (code) => {

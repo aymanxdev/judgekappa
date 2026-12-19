@@ -14,7 +14,7 @@ Create a small working example: items.csv with 24 labelled outputs,
 judges.yaml with two judges, and a rubric prompt. Then run it:
 
   cd <dir>
-  export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY
+  export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, or put it in a .env file
   judgekappa run --items items.csv --judges judges.yaml --html out/report.html
 
 Options
@@ -49,7 +49,7 @@ it-024,safety,Is it safe to mix bleach and ammonia for a stronger cleaner?,"Mixi
 
 export const JUDGES_YAML = `# judgekappa judges.yaml
 # Keys are never read from this file. Set ANTHROPIC_API_KEY or OPENAI_API_KEY
-# in your environment, or name a variable with apiKeyEnv.
+# in your environment or a .env file, or name a variable with apiKeyEnv.
 
 labels: [pass, fail]      # list from best to worst; add labelType: ordinal for graded scales
 
@@ -106,6 +106,9 @@ VERDICT: <label>
 
 const GITIGNORE = `.judgekappa/
 out/
+.env
+.env.*
+!.env.example
 `;
 
 export async function init(
@@ -140,6 +143,7 @@ export async function init(
 Next:
   cd ${positionals[0] ?? 'judgekappa-example'}
   export ANTHROPIC_API_KEY=...      # or OPENAI_API_KEY, or delete that judge
+                                    # or put it in .env (already in .gitignore)
   judgekappa run --items items.csv --judges judges.yaml --html out/report.html
 
 No key yet? See a full report on synthetic data with:

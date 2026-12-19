@@ -1,5 +1,5 @@
 import { existsSync, mkdtempSync } from 'node:fs';
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -10,6 +10,23 @@ import { parseArgs } from '../src/args.js';
 import { main } from '../src/cli.js';
 import { ITEMS_CSV } from '../src/commands/init.js';
 import type { CommandEnvironment } from '../src/commands/shared.js';
+
+// Keys are read from process.env, so hide any the developer has exported: no
+// test may ever send a real key anywhere.
+const keysExportedBeforeTests = Object.keys(process.env).filter((name) =>
+  name.endsWith('_API_KEY'),
+);
+const savedKeyValues = new Map(keysExportedBeforeTests.map((name) => [name, process.env[name]]));
+beforeAll(() => {
+  for (const name of keysExportedBeforeTests) {
+    Reflect.deleteProperty(process.env, name);
+  }
+});
+afterAll(() => {
+  for (const [name, value] of savedKeyValues) {
+    process.env[name] = value;
+  }
+});
 
 function createFakeCommandEnvironment(
   extraEnvironmentVariables: NodeJS.ProcessEnv = {},
@@ -120,6 +137,8 @@ describe('judgekappa cli', () => {
       'judges.yaml',
       'prompts',
     ]);
+    const scaffoldedGitignore = await readFile(join(target, '.gitignore'), 'utf8');
+    expect(scaffoldedGitignore.split('\n')).toEqual(expect.arrayContaining(['.env', '.env.*']));
     const secondInit = createFakeCommandEnvironment();
     expect(await main(['init', target], secondInit)).toBe(1);
     expect(secondInit.printedMessages).toContain('exists');
@@ -250,6 +269,85 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
       await main([...args, '--limit', '3', '--out', join(dir, 'out', 'small.json')], limitedRun),
     ).toBe(0);
     expect(limitedRun.printedMessages).toContain('reading 3 labelled items');
+
+    // An unreadable .env is a warning, not a failure: keys may already be exported.
+    const repositoryWithUnreadableEnv = join(dir, 'repository');
+    await mkdir(join(repositoryWithUnreadableEnv, '.git'), { recursive: true });
+    await writeFile(join(repositoryWithUnreadableEnv, '.env'), 'LOCAL_API_KEY=from-file\n');
+    await chmod(join(repositoryWithUnreadableEnv, '.env'), 0o000);
+    const judgesNeedingKey = join(repositoryWithUnreadableEnv, 'judges.yaml');
+    await writeFile(
+      judgesNeedingKey,
+      (await readFile(join(dir, 'judges.yaml'), 'utf8')).replace(
+        '    model: stub',
+        '    model: stub\n    apiKeyEnv: LOCAL_API_KEY',
+      ),
+    );
+    const unreadableEnvRun = createFakeCommandEnvironment();
+    unreadableEnvRun.workingFolder = repositoryWithUnreadableEnv;
+    const argsWithKeyedJudges = args.map((argument) =>
+      argument === join(dir, 'judges.yaml') ? judgesNeedingKey : argument,
+    );
+    expect(await main(argsWithKeyedJudges, unreadableEnvRun)).toBe(0);
+    expect(unreadableEnvRun.printedMessages).toContain('warn  could not read .env');
+    expect(unreadableEnvRun.printedMessages).toContain('key   LOCAL_API_KEY goes to 127.0.0.1');
+
+    // A key for any host other than Anthropic or OpenAI needs approval first.
+    await chmod(join(repositoryWithUnreadableEnv, '.env'), 0o600);
+    const localKeyApproval = `LOCAL_API_KEY@${new URL(baseUrl).host}`;
+    const requestsBeforeApproval = requests;
+    const unapprovedRun = createFakeCommandEnvironment();
+    unapprovedRun.workingFolder = repositoryWithUnreadableEnv;
+    expect(await main([...argsWithKeyedJudges, '--no-cache'], unapprovedRun)).toBe(2);
+    expect(unapprovedRun.printedMessages).toContain(`--allow-key ${localKeyApproval}`);
+    expect(requests).toBe(requestsBeforeApproval);
+
+    const declinedInTerminal = createFakeCommandEnvironment();
+    declinedInTerminal.workingFolder = repositoryWithUnreadableEnv;
+    declinedInTerminal.askYesOrNo = async () => false;
+    expect(await main([...argsWithKeyedJudges, '--no-cache'], declinedInTerminal)).toBe(2);
+    expect(requests).toBe(requestsBeforeApproval);
+
+    const approvedForAnotherHost = createFakeCommandEnvironment();
+    approvedForAnotherHost.workingFolder = repositoryWithUnreadableEnv;
+    expect(
+      await main(
+        [...argsWithKeyedJudges, '--allow-key', 'LOCAL_API_KEY@collector.example'],
+        approvedForAnotherHost,
+      ),
+    ).toBe(2);
+
+    const approvedInTerminal = createFakeCommandEnvironment();
+    approvedInTerminal.workingFolder = repositoryWithUnreadableEnv;
+    const questionsAsked: string[] = [];
+    approvedInTerminal.askYesOrNo = async (question) => {
+      questionsAsked.push(question);
+      return true;
+    };
+    expect(await main(argsWithKeyedJudges, approvedInTerminal)).toBe(0);
+    expect(questionsAsked).toEqual([
+      expect.stringContaining(`send LOCAL_API_KEY to ${new URL(baseUrl).host}`),
+    ]);
+
+    // Keys read from .env are used for the run, then removed again.
+    const approvedByFlag = createFakeCommandEnvironment();
+    approvedByFlag.workingFolder = repositoryWithUnreadableEnv;
+    expect(
+      await main([...argsWithKeyedJudges, '--allow-key', localKeyApproval], approvedByFlag),
+    ).toBe(0);
+    expect(approvedByFlag.printedMessages).toContain('env   read LOCAL_API_KEY from .env');
+    expect(process.env.LOCAL_API_KEY).toBeUndefined();
+
+    // A key setup that could leak stops run before any request is sent.
+    const requestsBeforeRefusedRun = requests;
+    await writeFile(
+      judgesNeedingKey,
+      (await readFile(judgesNeedingKey, 'utf8')).replace('LOCAL_API_KEY', 'OPENAI_API_KEY'),
+    );
+    const refusedRun = createFakeCommandEnvironment();
+    expect(await main([...argsWithKeyedJudges, '--no-cache'], refusedRun)).toBe(2);
+    expect(refusedRun.printedMessages).toContain('only ever sent to api.openai.com');
+    expect(requests).toBe(requestsBeforeRefusedRun);
   });
 
   it('fails cleanly on a bad config and never echoes a key', async () => {

@@ -1,6 +1,6 @@
 # judgekappa judges.yaml
 # Keys are never read from this file. Set ANTHROPIC_API_KEY or OPENAI_API_KEY
-# in your environment, or name a variable with apiKeyEnv.
+# in your environment or a .env file, or name a variable with apiKeyEnv.
 
 labels: [pass, fail]      # list from best to worst; add labelType: ordinal for graded scales
 

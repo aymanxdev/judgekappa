@@ -2,30 +2,73 @@ import type { JudgeConfig } from '../../types.js';
 import { anthropicProvider } from './anthropic.js';
 import { fakeProvider } from './fake.js';
 import { openaiProvider } from './openai.js';
-import type { Provider } from './types.js';
+import {
+  type Provider,
+  type ProviderFamily,
+  apiKeyVariableForRequest,
+  hostForDisplay,
+  officialBaseUrl,
+  problemWithApiKeySetup,
+} from './types.js';
 
 export { anthropicProvider } from './anthropic.js';
 export { fakeProvider } from './fake.js';
 export type { FakeProvider, FakeResponder } from './fake.js';
 export { openaiProvider } from './openai.js';
-export { ProviderError, isRetryable } from './types.js';
+export {
+  ENV_FILE_KEY_NAME_PATTERN,
+  ProviderError,
+  isOfficialApiKeyName,
+  isRetryable,
+  officialBaseUrl,
+  problemWithApiKeySetup,
+} from './types.js';
+export type { ProviderFamily } from './types.js';
 export type { CompletionRequest, CompletionResponse, Provider } from './types.js';
 
 export type ProviderFactory = (judge: JudgeConfig) => Provider;
 
+function providerFamilyForJudge(judge: JudgeConfig): ProviderFamily | undefined {
+  switch (judge.provider) {
+    case 'anthropic':
+      return 'anthropic';
+    case 'openai':
+    case 'openai-compatible':
+      return 'openai';
+    case 'fake':
+      return undefined;
+  }
+}
+
 /** The environment variable holding the API key a judge sends, if it sends one. */
 export function apiKeyVariableForJudge(judge: JudgeConfig): string | undefined {
-  if (judge.apiKeyEnv) {
-    return judge.apiKeyEnv;
+  const family = providerFamilyForJudge(judge);
+  if (family === undefined) {
+    return undefined;
   }
-  if (judge.provider === 'anthropic') {
-    return 'ANTHROPIC_API_KEY';
+  return apiKeyVariableForRequest(
+    family,
+    judge.baseUrl ?? officialBaseUrl(family),
+    judge.apiKeyEnv,
+  );
+}
+
+/** The host a judge's requests go to, for showing which key goes where. */
+export function hostForJudge(judge: JudgeConfig): string | undefined {
+  const family = providerFamilyForJudge(judge);
+  if (family === undefined) {
+    return undefined;
   }
-  const sendsToOpenAI = !judge.baseUrl || judge.baseUrl.startsWith('https://api.openai.com');
-  if (judge.provider === 'openai' && sendsToOpenAI) {
-    return 'OPENAI_API_KEY';
+  return hostForDisplay(judge.baseUrl ?? officialBaseUrl(family));
+}
+
+/** Why this judge's key setup is refused, or undefined when it is fine. */
+export function problemWithJudgeKeySetup(judge: JudgeConfig): string | undefined {
+  const family = providerFamilyForJudge(judge);
+  if (family === undefined) {
+    return undefined;
   }
-  return undefined;
+  return problemWithApiKeySetup(family, judge.baseUrl ?? officialBaseUrl(family), judge.apiKeyEnv);
 }
 
 /**

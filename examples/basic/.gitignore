@@ -1,2 +1,5 @@
 .judgekappa/
 out/
+.env
+.env.*
+!.env.example

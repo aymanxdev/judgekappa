@@ -3,7 +3,10 @@ import {
   type CompletionResponse,
   type Provider,
   ProviderError,
+  apiKeyVariableForRequest,
+  officialBaseUrl,
   postJson,
+  problemWithApiKeySetup,
   readKey,
 } from './types.js';
 
@@ -20,8 +23,10 @@ export interface OpenAIOptions {
  */
 export function openaiProvider(options: OpenAIOptions = {}): Provider {
   const name = options.name ?? 'openai';
-  const envName = options.apiKeyEnv ?? 'OPENAI_API_KEY';
-  const baseUrl = (options.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
+  const baseUrl = (options.baseUrl ?? officialBaseUrl('openai')).replace(/\/+$/, '');
+  // Local servers usually need no key, so a missing one is only an error when a key is due.
+  const keyVariable = apiKeyVariableForRequest('openai', baseUrl, options.apiKeyEnv);
+  const keySetupProblem = problemWithApiKeySetup('openai', baseUrl, options.apiKeyEnv);
   return {
     name,
     async complete(req: CompletionRequest): Promise<CompletionResponse> {
@@ -38,11 +43,11 @@ export function openaiProvider(options: OpenAIOptions = {}): Provider {
         body.temperature = req.temperature;
       }
       const headers: Record<string, string> = {};
-      // OPENAI_API_KEY only ever goes to OpenAI. Any other host gets a key only when
-      // the config names one with apiKeyEnv; local servers usually need none.
-      const sendsToOpenAI = baseUrl.startsWith('https://api.openai.com');
-      if (options.apiKeyEnv || sendsToOpenAI) {
-        headers.authorization = `Bearer ${readKey(envName)}`;
+      if (keySetupProblem) {
+        throw new ProviderError(`${keySetupProblem}.`, { retryable: false });
+      }
+      if (keyVariable) {
+        headers.authorization = `Bearer ${readKey(keyVariable)}`;
       }
       const data = (await postJson(
         `${baseUrl}/chat/completions`,

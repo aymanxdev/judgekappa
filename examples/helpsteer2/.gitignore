@@ -2,3 +2,6 @@
 .judgekappa/
 items.csv
 out/
+.env
+.env.*
+!.env.example

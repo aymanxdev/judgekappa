@@ -14,11 +14,14 @@ export interface CommandEnvironment {
   printOutput: (text: string) => void;
   /** Progress, warnings and errors, kept apart from the report. */
   printMessage: (text: string) => void;
+  /** Used for colour and debug settings. API keys are always read from process.env. */
   environmentVariables: NodeJS.ProcessEnv;
   /** False when output is piped or in CI, which turns off colour and the live progress line. */
   isInteractiveTerminal: boolean;
   /** The folder the command runs from; the .env search starts here. */
   workingFolder: string;
+  /** Asks a yes or no question; only present when a person is at a terminal. */
+  askYesOrNo?: (question: string) => Promise<boolean>;
 }
 
 /** Flags shared by every command that prints a report. */

@@ -118,7 +118,7 @@ judges:
     baseUrl: http://localhost:11434/v1
     model: llama3.1
     promptFile: prompts/rubric.md
-    apiKeyEnv: OLLAMA_KEY           # optional; https is required for non local hosts
+    apiKeyEnv: OLLAMA_API_KEY       # optional; https is required for non local hosts
 gate:
   kappa: 0.6
   alpha: 0.6
@@ -129,9 +129,16 @@ gate:
 Keys are read from environment variables (`ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, or whatever `apiKeyEnv` names). `judgekappa run` also reads
 the nearest `.env` file, from the current folder up to the repository root
-(only those key variables, nothing else); a variable already set in your shell
-wins. Any host other than OpenAI gets a key only when `apiKeyEnv` names one.
-A key in the config file is an error.
+(only the key variables your judges use, and only names ending in `_API_KEY`);
+a variable already set in your shell wins. `ANTHROPIC_API_KEY` and
+`OPENAI_API_KEY` are only ever sent to Anthropic and OpenAI; any other host,
+local ones included, needs its own key named with `apiKeyEnv`, which must end
+in `_API_KEY`. Before sending anything, `run` prints which key goes to which
+host, and any key for a host other than Anthropic or OpenAI is only sent once
+you approve it: answer `y` when asked, or in CI pass
+`--allow-key DEEPSEEK_API_KEY@api.deepseek.com` (the approval names the host,
+so a changed config cannot redirect the key). A key in the config file is an
+error.
 Every completion is cached by content hash under `.judgekappa/cache`, so reruns
 are free and `--samples 3` only pays for new samples.
 
