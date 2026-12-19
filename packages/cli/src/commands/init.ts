@@ -2,7 +2,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
 import { CliError } from '../io.js';
-import type { Io } from './shared.js';
+import type { CommandEnvironment } from './shared.js';
 
 const FLAGS: FlagSpecs = {
   force: { type: 'boolean', description: 'overwrite existing files' },
@@ -108,7 +108,10 @@ const GITIGNORE = `.judgekappa/
 out/
 `;
 
-export async function init(argv: string[], io: Io): Promise<number> {
+export async function init(
+  argv: string[],
+  commandEnvironment: CommandEnvironment,
+): Promise<number> {
   const { positionals, flags } = parseArgs(argv, FLAGS);
   const dir = resolve(positionals[0] ?? 'judgekappa-example');
   const files: Array<[string, string]> = [
@@ -125,13 +128,15 @@ export async function init(argv: string[], io: Io): Promise<number> {
         await access(path);
         throw new CliError(`${path} exists. Use --force to overwrite.`);
       } catch (err) {
-        if (err instanceof CliError) throw err;
+        if (err instanceof CliError) {
+          throw err;
+        }
       }
     }
     await writeFile(path, content, 'utf8');
-    io.stdout(`ok    wrote ${path}\n`);
+    commandEnvironment.printOutput(`ok    wrote ${path}\n`);
   }
-  io.stdout(`
+  commandEnvironment.printOutput(`
 Next:
   cd ${positionals[0] ?? 'judgekappa-example'}
   export ANTHROPIC_API_KEY=...      # or OPENAI_API_KEY, or delete that judge

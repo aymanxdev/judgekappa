@@ -1,4 +1,4 @@
-export { computeReport, humanConsensus, rankJudges } from './compute.js';
+export { computeReport, directionOfJudgeError, humanConsensus, rankJudges } from './compute.js';
 export type {
   CategoryReport,
   ComputeOptions,

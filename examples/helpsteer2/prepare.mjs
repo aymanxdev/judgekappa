@@ -37,8 +37,12 @@ const { values } = parseArgs({
 });
 const n = Number(values.n);
 const seed = Number(values.seed);
-if (!Number.isInteger(n) || n < 1) throw new Error('--n must be a positive whole number');
-if (!Number.isInteger(seed)) throw new Error('--seed must be a whole number');
+if (!Number.isInteger(n) || n < 1) {
+  throw new Error('--n must be a positive whole number');
+}
+if (!Number.isInteger(seed)) {
+  throw new Error('--seed must be a whole number');
+}
 
 async function load(file) {
   const dir = join(here, '.data');
@@ -49,7 +53,9 @@ async function load(file) {
   } else {
     process.stderr.write(`downloading ${file.remote} ...\n`);
     const res = await fetch(`${BASE}/${file.remote}`);
-    if (!res.ok) throw new Error(`download failed: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+      throw new Error(`download failed: ${res.status} ${res.statusText}`);
+    }
     bytes = Buffer.from(await res.arrayBuffer());
   }
   const digest = createHash('sha256').update(bytes).digest('hex');
@@ -69,11 +75,15 @@ async function load(file) {
 
 // Multi-turn prompts use NeMo markers; turn them into plain speaker labels.
 function readable(prompt) {
-  if (!prompt.includes('<extra_id_1>')) return prompt;
+  if (!prompt.includes('<extra_id_1>')) {
+    return prompt;
+  }
   const text = `User: ${prompt}`
     .replaceAll('\n<extra_id_1>Assistant\n', '\n\nAssistant: ')
     .replaceAll('\n<extra_id_1>User\n', '\n\nUser: ');
-  if (text.includes('<extra_id_1>')) throw new Error('unexpected turn marker in a prompt');
+  if (text.includes('<extra_id_1>')) {
+    throw new Error('unexpected turn marker in a prompt');
+  }
   return text;
 }
 
@@ -100,8 +110,11 @@ const raters = new Map();
 const seen = new Set();
 for (const row of disagreements) {
   const key = `${row.prompt}\u0000${row.response}`;
-  if (seen.has(key)) raters.delete(key);
-  else raters.set(key, row.helpfulness);
+  if (seen.has(key)) {
+    raters.delete(key);
+  } else {
+    raters.set(key, row.helpfulness);
+  }
   seen.add(key);
 }
 
@@ -110,10 +123,14 @@ validation.forEach((row, index) => {
   const scores = (raters.get(`${row.prompt}\u0000${row.response}`) ?? []).filter((s) =>
     SCORES.has(s),
   );
-  if (scores.length < 2) return;
+  if (scores.length < 2) {
+    return;
+  }
   pool.push({ index, row, scores });
 });
-if (n > pool.length) throw new Error(`--n is larger than the ${pool.length} usable items`);
+if (n > pool.length) {
+  throw new Error(`--n is larger than the ${pool.length} usable items`);
+}
 
 const next = random(seed);
 for (let i = pool.length - 1; i > 0; i--) {
@@ -124,7 +141,9 @@ const sample = pool.slice(0, n).sort((a, b) => a.index - b.index);
 
 const width = Math.max(...sample.map((s) => s.scores.length));
 const header = ['id', 'category', 'input', 'output', 'human_label'];
-for (let r = 2; r <= width; r++) header.push(`human_label_${r}`);
+for (let r = 2; r <= width; r++) {
+  header.push(`human_label_${r}`);
+}
 const lines = [header.join(',')];
 for (const { index, row, scores } of sample) {
   const labels = Array.from({ length: width }, (_, r) => (r < scores.length ? scores[r] : ''));

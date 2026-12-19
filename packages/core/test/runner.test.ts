@@ -151,7 +151,9 @@ describe('runJudges', () => {
     let attempts = 0;
     const flaky = fakeProvider(() => {
       attempts++;
-      if (attempts < 3) throw new ProviderError('rate limited', { status: 429 });
+      if (attempts < 3) {
+        throw new ProviderError('rate limited', { status: 429 });
+      }
       return 'pass';
     });
     const sleeps: number[] = [];

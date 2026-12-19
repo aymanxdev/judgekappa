@@ -49,7 +49,13 @@ export function krippendorffsAlpha(
       throw new Error(`krippendorffsAlpha: '${metric}' metric requires an ordered labels list`);
     }
     const seen = new Set<string>();
-    for (const row of data) for (const v of row) if (v != null) seen.add(v);
+    for (const row of data) {
+      for (const v of row) {
+        if (v != null) {
+          seen.add(v);
+        }
+      }
+    }
     labels = [...seen].sort();
   }
   const index = new Map(labels.map((l, i) => [l, i] as const));
@@ -64,7 +70,9 @@ export function krippendorffsAlpha(
     const values: number[] = [];
     for (let r = 0; r < raters; r++) {
       const v = data[r]?.[u];
-      if (v == null) continue;
+      if (v == null) {
+        continue;
+      }
       const idx = index.get(v);
       if (idx === undefined) {
         throw new Error(`krippendorffsAlpha: value '${v}' is not in the labels list`);
@@ -72,19 +80,27 @@ export function krippendorffsAlpha(
       values.push(idx);
     }
     const m = values.length;
-    if (m < 2) continue;
+    if (m < 2) {
+      continue;
+    }
     units++;
     pairable += m;
     for (let i = 0; i < m; i++) {
       for (let j = 0; j < m; j++) {
-        if (i === j) continue;
+        if (i === j) {
+          continue;
+        }
         const row = o[values[i] as number];
-        if (row) row[values[j] as number] = (row[values[j] as number] ?? 0) + 1 / (m - 1);
+        if (row) {
+          row[values[j] as number] = (row[values[j] as number] ?? 0) + 1 / (m - 1);
+        }
       }
     }
   }
 
-  if (pairable < 2) return { alpha: Number.NaN, metric, units, pairableValues: pairable };
+  if (pairable < 2) {
+    return { alpha: Number.NaN, metric, units, pairableValues: pairable };
+  }
 
   const nc = o.map((row) => row.reduce((s, v) => s + v, 0));
   const n = nc.reduce((s, v) => s + v, 0);
@@ -118,11 +134,15 @@ function makeDistance(metric: AlphaMetric, nc: number[]): (c: number, d: number)
     case 'ordinal':
       // (sum of n_g for g from c to d, minus half of n_c and n_d)^2
       return (c, d) => {
-        if (c === d) return 0;
+        if (c === d) {
+          return 0;
+        }
         const lo = Math.min(c, d);
         const hi = Math.max(c, d);
         let s = 0;
-        for (let g = lo; g <= hi; g++) s += nc[g] ?? 0;
+        for (let g = lo; g <= hi; g++) {
+          s += nc[g] ?? 0;
+        }
         s -= ((nc[lo] ?? 0) + (nc[hi] ?? 0)) / 2;
         return s * s;
       };

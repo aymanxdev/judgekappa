@@ -19,7 +19,9 @@ function useCopy(): [boolean, (text: string) => void] {
         navigator.clipboard.writeText(text).catch(() => {});
       }
       setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
+      if (timer.current) {
+        clearTimeout(timer.current);
+      }
       timer.current = setTimeout(() => setCopied(false), 1400);
     },
   ];

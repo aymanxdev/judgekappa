@@ -1,5 +1,5 @@
 import type { GateResult, JudgeReport, Report } from '@judgekappa/core';
-import { rankJudges } from '@judgekappa/core';
+import { directionOfJudgeError, rankJudges } from '@judgekappa/core';
 import { type Palette, colourPalette, plainPalette, visibleLength } from './ansi.js';
 
 export interface TerminalOptions {
@@ -46,7 +46,9 @@ export function wrapText(
       line = candidate;
     }
   }
-  if (line !== '') lines.push(line);
+  if (line !== '') {
+    lines.push(line);
+  }
   return lines.map((l, i) => (i === 0 ? l : indent + l));
 }
 
@@ -67,9 +69,15 @@ function bandColour(p: Palette, band: JudgeReport['band']): (s: string) => strin
 
 function labelColour(p: Palette, labels: string[], label: string): (s: string) => string {
   const i = labels.indexOf(label);
-  if (labels.length < 2 || i < 0) return (s) => s;
-  if (i === 0) return p.good;
-  if (i === labels.length - 1) return p.bad;
+  if (labels.length < 2 || i < 0) {
+    return (s) => s;
+  }
+  if (i === 0) {
+    return p.good;
+  }
+  if (i === labels.length - 1) {
+    return p.bad;
+  }
   return p.warn;
 }
 
@@ -167,7 +175,9 @@ export function renderTerminal(report: Report, options: TerminalOptions = {}): s
 
   if (options.footer && options.footer.length > 0) {
     rule();
-    for (const f of options.footer) line(f);
+    for (const f of options.footer) {
+      line(f);
+    }
   }
 
   return `${out.join('\n')}\n`;
@@ -196,7 +206,9 @@ function renderMatrix(
   j.matrix.counts.forEach((row, r) => {
     const cells = row.map((v, c) => {
       const s = String(v).padStart(w);
-      if (r === c) return p.good(s);
+      if (r === c) {
+        return p.good(s);
+      }
       if (j.worstCell && labels[r] === j.worstCell.row && labels[c] === j.worstCell.col) {
         return p.warn(s);
       }
@@ -221,9 +233,7 @@ function renderMatrix(
   if (j.worstCell) {
     const verdict =
       report.labelType === 'ordinal'
-        ? labels.indexOf(j.worstCell.col) < labels.indexOf(j.worstCell.row)
-          ? 'the judge is lenient'
-          : 'the judge is harsh'
+        ? `the judge is ${directionOfJudgeError(labels, j.worstCell.row, j.worstCell.col)}`
         : '';
     line(
       p.dim(
@@ -240,7 +250,9 @@ function renderCategories(
   rule: () => void,
   heading: (s: string, rest?: string) => void,
 ): void {
-  if (j.perCategory.length === 0) return;
+  if (j.perCategory.length === 0) {
+    return;
+  }
   rule();
   heading('PER CATEGORY', `   ${p.accent(clip(j.name, 30))}   kappa, 0 to 1`);
   line();
@@ -298,11 +310,15 @@ function renderDisagreements(
     if (d.reason) {
       const wrapped = wrapText(`"${d.reason}"`, WIDTH, ' '.repeat(11));
       line(`     ${p.dim('why')}   ${wrapped[0] ?? ''}`);
-      for (const w of wrapped.slice(1)) line(w);
+      for (const w of wrapped.slice(1)) {
+        line(w);
+      }
     }
     line();
   }
-  if (total > shown) line(p.dim(`  ${total - shown} more · full list in the html report`));
+  if (total > shown) {
+    line(p.dim(`  ${total - shown} more · full list in the html report`));
+  }
 }
 
 /** Fail loudly in tests if a line ever exceeds the 80 column budget. */

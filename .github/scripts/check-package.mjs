@@ -13,12 +13,16 @@ const ALLOWED = [
 
 const summary = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const pkg = summary.judgekappa;
-if (!pkg) throw new Error(`no judgekappa entry in the dry run: ${JSON.stringify(summary)}`);
+if (!pkg) {
+  throw new Error(`no judgekappa entry in the dry run: ${JSON.stringify(summary)}`);
+}
 
 const problems = [];
 const paths = pkg.files.map((f) => f.path);
 for (const path of paths) {
-  if (!ALLOWED.some((re) => re.test(path))) problems.push(`unexpected file: ${path}`);
+  if (!ALLOWED.some((re) => re.test(path))) {
+    problems.push(`unexpected file: ${path}`);
+  }
 }
 for (const required of [
   'dist/cli.js',
@@ -27,7 +31,9 @@ for (const required of [
   'README.md',
   'LICENSE',
 ]) {
-  if (!paths.includes(required)) problems.push(`missing file: ${required}`);
+  if (!paths.includes(required)) {
+    problems.push(`missing file: ${required}`);
+  }
 }
 if (pkg.unpackedSize > MAX_UNPACKED_BYTES) {
   problems.push(`unpacked size ${pkg.unpackedSize} bytes is over ${MAX_UNPACKED_BYTES}`);

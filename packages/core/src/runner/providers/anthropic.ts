@@ -25,8 +25,12 @@ export function anthropicProvider(options: AnthropicOptions = {}): Provider {
         max_tokens: req.maxTokens ?? 1024,
         messages: [{ role: 'user', content: req.prompt }],
       };
-      if (req.system) body.system = req.system;
-      if (req.temperature !== undefined) body.temperature = req.temperature;
+      if (req.system) {
+        body.system = req.system;
+      }
+      if (req.temperature !== undefined) {
+        body.temperature = req.temperature;
+      }
       const data = (await postJson(
         `${baseUrl}/v1/messages`,
         { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
@@ -45,8 +49,12 @@ export function anthropicProvider(options: AnthropicOptions = {}): Provider {
         throw new ProviderError('anthropic: unexpected response shape', { retryable: false });
       }
       const usage: CompletionResponse['usage'] = {};
-      if (data.usage?.input_tokens !== undefined) usage.inputTokens = data.usage.input_tokens;
-      if (data.usage?.output_tokens !== undefined) usage.outputTokens = data.usage.output_tokens;
+      if (data.usage?.input_tokens !== undefined) {
+        usage.inputTokens = data.usage.input_tokens;
+      }
+      if (data.usage?.output_tokens !== undefined) {
+        usage.outputTokens = data.usage.output_tokens;
+      }
       return { text, usage };
     },
   };

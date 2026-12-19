@@ -26,11 +26,17 @@ export function openaiProvider(options: OpenAIOptions = {}): Provider {
     name,
     async complete(req: CompletionRequest): Promise<CompletionResponse> {
       const messages: Array<{ role: string; content: string }> = [];
-      if (req.system) messages.push({ role: 'system', content: req.system });
+      if (req.system) {
+        messages.push({ role: 'system', content: req.system });
+      }
       messages.push({ role: 'user', content: req.prompt });
       const body: Record<string, unknown> = { model: req.model, messages };
-      if (req.maxTokens !== undefined) body.max_tokens = req.maxTokens;
-      if (req.temperature !== undefined) body.temperature = req.temperature;
+      if (req.maxTokens !== undefined) {
+        body.max_tokens = req.maxTokens;
+      }
+      if (req.temperature !== undefined) {
+        body.temperature = req.temperature;
+      }
       const headers: Record<string, string> = {};
       // OPENAI_API_KEY only ever goes to OpenAI. Any other host gets a key only when
       // the config names one with apiKeyEnv; local servers usually need none.
@@ -53,7 +59,9 @@ export function openaiProvider(options: OpenAIOptions = {}): Provider {
         throw new ProviderError(`${name}: unexpected response shape`, { retryable: false });
       }
       const usage: CompletionResponse['usage'] = {};
-      if (data.usage?.prompt_tokens !== undefined) usage.inputTokens = data.usage.prompt_tokens;
+      if (data.usage?.prompt_tokens !== undefined) {
+        usage.inputTokens = data.usage.prompt_tokens;
+      }
       if (data.usage?.completion_tokens !== undefined) {
         usage.outputTokens = data.usage.completion_tokens;
       }

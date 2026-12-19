@@ -45,8 +45,12 @@ function optionalString(
   where: string,
 ): string | undefined {
   const v = obj[key];
-  if (v === undefined || v === null) return undefined;
-  if (typeof v !== 'string') fail(where, `'${key}' must be a string`);
+  if (v === undefined || v === null) {
+    return undefined;
+  }
+  if (typeof v !== 'string') {
+    fail(where, `'${key}' must be a string`);
+  }
   return v;
 }
 
@@ -58,7 +62,9 @@ function optionalNumber(
   max: number,
 ): number | undefined {
   const v = obj[key];
-  if (v === undefined || v === null) return undefined;
+  if (v === undefined || v === null) {
+    return undefined;
+  }
   if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) {
     fail(where, `'${key}' must be a number between ${min} and ${max}`);
   }
@@ -70,7 +76,9 @@ export function validateLabels(value: unknown, where = 'labels'): string[] {
   if (!Array.isArray(value) || value.length < 2) {
     fail(where, 'must be a list of at least two labels');
   }
-  if (value.length > MAX_LABELS) fail(where, `may not have more than ${MAX_LABELS} labels`);
+  if (value.length > MAX_LABELS) {
+    fail(where, `may not have more than ${MAX_LABELS} labels`);
+  }
   const labels = value.map((l) => (typeof l === 'number' ? String(l) : l));
   for (const l of labels) {
     if (typeof l !== 'string' || l.trim() === '' || l.length > 40) {
@@ -80,32 +88,46 @@ export function validateLabels(value: unknown, where = 'labels'): string[] {
   const lower = new Set<string>();
   for (const l of labels as string[]) {
     const k = l.toLowerCase();
-    if (lower.has(k)) fail(where, `duplicate label '${l}' (labels are case insensitive)`);
+    if (lower.has(k)) {
+      fail(where, `duplicate label '${l}' (labels are case insensitive)`);
+    }
     lower.add(k);
   }
   return labels as string[];
 }
 
 function parseExtract(value: unknown, where: string): ExtractRule {
-  if (value === undefined) return { type: 'label' };
-  if (!isRecord(value)) fail(where, "'extract' must be an object");
+  if (value === undefined) {
+    return { type: 'label' };
+  }
+  if (!isRecord(value)) {
+    fail(where, "'extract' must be an object");
+  }
   const type = value.type;
   let rule: ExtractRule;
   switch (type) {
     case 'regex': {
       rule = { type: 'regex', pattern: String(value.pattern ?? '') };
       const flags = optionalString(value, 'flags', where);
-      if (flags !== undefined) rule.flags = flags;
+      if (flags !== undefined) {
+        rule.flags = flags;
+      }
       const group = optionalNumber(value, 'group', where, 0, 20);
-      if (group !== undefined) rule.group = group;
+      if (group !== undefined) {
+        rule.group = group;
+      }
       break;
     }
     case 'json': {
       rule = { type: 'json', field: String(value.field ?? '') };
       const c = optionalString(value, 'confidenceField', where);
-      if (c !== undefined) rule.confidenceField = c;
+      if (c !== undefined) {
+        rule.confidenceField = c;
+      }
       const r = optionalString(value, 'reasonField', where);
-      if (r !== undefined) rule.reasonField = r;
+      if (r !== undefined) {
+        rule.reasonField = r;
+      }
       break;
     }
     case 'label':
@@ -160,12 +182,16 @@ async function parseJudge(
   seen: Set<string>,
 ): Promise<JudgeConfig> {
   const where = `judges[${index}]`;
-  if (!isRecord(value)) fail(where, 'must be an object');
+  if (!isRecord(value)) {
+    fail(where, 'must be an object');
+  }
   const name = optionalString(value, 'name', where);
   if (!name || !NAME_RE.test(name)) {
     fail(where, "'name' is required: letters, digits, spaces and . _ : / @ + · -, up to 80 chars");
   }
-  if (seen.has(name)) fail(where, `duplicate judge name '${name}'`);
+  if (seen.has(name)) {
+    fail(where, `duplicate judge name '${name}'`);
+  }
   seen.add(name);
   const w = `judge '${name}'`;
 
@@ -174,7 +200,9 @@ async function parseJudge(
     fail(w, `'provider' must be one of ${[...PROVIDERS].join(', ')}`);
   }
   const model = optionalString(value, 'model', w);
-  if (!model || model.length > 120) fail(w, "'model' is required");
+  if (!model || model.length > 120) {
+    fail(w, "'model' is required");
+  }
 
   const judge: JudgeConfig = {
     name,
@@ -184,11 +212,17 @@ async function parseJudge(
     extract: parseExtract(value.extract, w),
   };
   const system = optionalString(value, 'system', w);
-  if (system !== undefined) judge.system = system;
+  if (system !== undefined) {
+    judge.system = system;
+  }
   const temperature = optionalNumber(value, 'temperature', w, 0, 2);
-  if (temperature !== undefined) judge.temperature = temperature;
+  if (temperature !== undefined) {
+    judge.temperature = temperature;
+  }
   const maxTokens = optionalNumber(value, 'maxTokens', w, 1, 128_000);
-  if (maxTokens !== undefined) judge.maxTokens = maxTokens;
+  if (maxTokens !== undefined) {
+    judge.maxTokens = maxTokens;
+  }
   const apiKeyEnv = optionalString(value, 'apiKeyEnv', w);
   if (apiKeyEnv !== undefined) {
     if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(apiKeyEnv)) {
@@ -219,23 +253,37 @@ async function parseJudge(
 }
 
 function parseGate(value: unknown): GateConfig | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (!isRecord(value)) fail('gate', 'must be an object');
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!isRecord(value)) {
+    fail('gate', 'must be an object');
+  }
   const gate: GateConfig = {};
   const kappa = optionalNumber(value, 'kappa', 'gate', -1, 1);
-  if (kappa !== undefined) gate.kappa = kappa;
+  if (kappa !== undefined) {
+    gate.kappa = kappa;
+  }
   const alpha = optionalNumber(value, 'alpha', 'gate', -1, 1);
-  if (alpha !== undefined) gate.alpha = alpha;
+  if (alpha !== undefined) {
+    gate.alpha = alpha;
+  }
   const perCategory = optionalNumber(value, 'perCategory', 'gate', -1, 1);
-  if (perCategory !== undefined) gate.perCategory = perCategory;
+  if (perCategory !== undefined) {
+    gate.perCategory = perCategory;
+  }
   const maxLenient = optionalNumber(value, 'maxLenient', 'gate', 0, 1);
-  if (maxLenient !== undefined) gate.maxLenient = maxLenient;
+  if (maxLenient !== undefined) {
+    gate.maxLenient = maxLenient;
+  }
   return gate;
 }
 
 /** Parse and validate a judges config object. `baseDir` resolves promptFile paths. */
 export async function parseConfig(raw: unknown, baseDir: string): Promise<JudgekappaConfig> {
-  if (!isRecord(raw)) throw new ConfigError('config must be a YAML mapping');
+  if (!isRecord(raw)) {
+    throw new ConfigError('config must be a YAML mapping');
+  }
   const labels = validateLabels(raw.labels);
   const labelType = (raw.labelType ?? 'nominal') as LabelType;
   if (labelType !== 'nominal' && labelType !== 'ordinal') {
@@ -244,7 +292,9 @@ export async function parseConfig(raw: unknown, baseDir: string): Promise<Judgek
   if (!Array.isArray(raw.judges) || raw.judges.length === 0) {
     fail('judges', 'must be a list with at least one judge');
   }
-  if (raw.judges.length > MAX_JUDGES) fail('judges', `may not have more than ${MAX_JUDGES} judges`);
+  if (raw.judges.length > MAX_JUDGES) {
+    fail('judges', `may not have more than ${MAX_JUDGES} judges`);
+  }
   const seen = new Set<string>();
   const judges: JudgeConfig[] = [];
   for (let i = 0; i < raw.judges.length; i++) {
@@ -252,7 +302,9 @@ export async function parseConfig(raw: unknown, baseDir: string): Promise<Judgek
   }
   const config: JudgekappaConfig = { labels, labelType, judges };
   const gate = parseGate(raw.gate);
-  if (gate) config.gate = gate;
+  if (gate) {
+    config.gate = gate;
+  }
   return config;
 }
 
@@ -264,7 +316,9 @@ export async function loadConfig(path: string): Promise<JudgekappaConfig> {
   } catch (err) {
     throw new ConfigError(`cannot read config '${path}': ${(err as Error).message}`);
   }
-  if (Buffer.byteLength(text) > 1_000_000) throw new ConfigError('config is larger than 1 MB');
+  if (Buffer.byteLength(text) > 1_000_000) {
+    throw new ConfigError('config is larger than 1 MB');
+  }
   let raw: unknown;
   try {
     // YAML 1.2 core schema only: no custom tags, no anchors expanding into code.

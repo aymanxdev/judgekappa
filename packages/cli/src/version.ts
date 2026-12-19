@@ -5,7 +5,9 @@ let cached: string | null = null;
 
 /** Version from the package's own package.json, next to dist/. */
 export function version(): string {
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   try {
     const url = new URL('../package.json', import.meta.url);
     const pkg = JSON.parse(readFileSync(fileURLToPath(url), 'utf8')) as { version?: string };

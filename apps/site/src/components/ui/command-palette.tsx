@@ -17,7 +17,9 @@ import styles from './ui.module.css';
 
 function matches(query: string): SearchEntry[] {
   const q = query.trim().toLowerCase();
-  if (!q) return searchIndex;
+  if (!q) {
+    return searchIndex;
+  }
   return searchIndex.filter((s) =>
     `${s.title} ${s.hint} ${s.keys} ${s.group}`.toLowerCase().includes(q),
   );
@@ -96,7 +98,9 @@ export function CommandPalette() {
                 selectionMode="single"
                 onAction={(key) => {
                   const hit = results[Number(key)];
-                  if (hit) go(hit.id);
+                  if (hit) {
+                    go(hit.id);
+                  }
                 }}
                 items={results.map((r, i) => ({ ...r, key: i }))}
                 autoFocus={false}

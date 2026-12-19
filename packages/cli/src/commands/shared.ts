@@ -8,13 +8,17 @@ import { disagreementsCsv, matrixCsv, reportCsv, writeText } from '../io.js';
 import { renderTerminal } from '../terminal.js';
 import { version } from '../version.js';
 
-export interface Io {
-  stdout: (s: string) => void;
-  stderr: (s: string) => void;
-  env: NodeJS.ProcessEnv;
-  isTTY: boolean;
+/** Everything a command reads from or writes to the outside world, so tests can pass in fakes. */
+export interface CommandEnvironment {
+  /** The report itself, which can be piped to a file. */
+  printOutput: (text: string) => void;
+  /** Progress, warnings and errors, kept apart from the report. */
+  printMessage: (text: string) => void;
+  environmentVariables: NodeJS.ProcessEnv;
+  /** False when output is piped or in CI, which turns off colour and the live progress line. */
+  isInteractiveTerminal: boolean;
   /** The folder the command runs from; the .env search starts here. */
-  cwd: string;
+  workingFolder: string;
 }
 
 /** Flags shared by every command that prints a report. */
@@ -70,10 +74,18 @@ export const GATE_FLAGS: FlagSpecs = {
 
 export function gateFromFlags(flags: Parsed['flags'], base?: GateConfig): GateConfig | undefined {
   const gate: GateConfig = { ...(base ?? {}) };
-  if (typeof flags.kappa === 'number') gate.kappa = flags.kappa;
-  if (typeof flags.alpha === 'number') gate.alpha = flags.alpha;
-  if (typeof flags['per-category'] === 'number') gate.perCategory = flags['per-category'];
-  if (typeof flags['max-lenient'] === 'number') gate.maxLenient = flags['max-lenient'];
+  if (typeof flags.kappa === 'number') {
+    gate.kappa = flags.kappa;
+  }
+  if (typeof flags.alpha === 'number') {
+    gate.alpha = flags.alpha;
+  }
+  if (typeof flags['per-category'] === 'number') {
+    gate.perCategory = flags['per-category'];
+  }
+  if (typeof flags['max-lenient'] === 'number') {
+    gate.maxLenient = flags['max-lenient'];
+  }
   return Object.keys(gate).length > 0 ? gate : undefined;
 }
 
@@ -85,7 +97,9 @@ export function buildReport(run: RunResult, flags: Parsed['flags']): Report {
 }
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.round(v)));
 }
 
@@ -96,7 +110,7 @@ function clampInt(v: unknown, min: number, max: number, fallback: number): numbe
 export async function emitReport(
   report: Report,
   flags: Parsed['flags'],
-  io: Io,
+  commandEnvironment: CommandEnvironment,
   options: { gate?: GateConfig | undefined; title?: string } = {},
 ): Promise<{ gatePassed: boolean }> {
   const written: string[] = [];
@@ -116,11 +130,17 @@ export async function emitReport(
   }
 
   if (flags.format === 'json') {
-    io.stdout(`${JSON.stringify({ ...report, gate }, null, 2)}\n`);
+    commandEnvironment.printOutput(`${JSON.stringify({ ...report, gate }, null, 2)}\n`);
   } else {
-    const colour = typeof flags.color === 'boolean' ? flags.color : shouldColour(io.env, io.isTTY);
+    const colour =
+      typeof flags.color === 'boolean'
+        ? flags.color
+        : shouldColour(
+            commandEnvironment.environmentVariables,
+            commandEnvironment.isInteractiveTerminal,
+          );
     const footer = written.length > 0 ? [`ok    wrote ${written.join('  ')}`] : [];
-    io.stdout(
+    commandEnvironment.printOutput(
       renderTerminal(report, {
         colour,
         version: version(),

@@ -60,7 +60,9 @@ export const noCache: Cache = {
  */
 export function fileCache(dir: string): Cache {
   const pathFor = (key: string) => {
-    if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('fileCache: malformed key');
+    if (!/^[a-f0-9]{64}$/.test(key)) {
+      throw new Error('fileCache: malformed key');
+    }
     return join(dir, `${key}.json`);
   };
   let ensured: Promise<void> | null = null;

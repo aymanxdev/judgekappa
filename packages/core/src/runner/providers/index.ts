@@ -36,7 +36,9 @@ export function apiKeyVariableForJudge(judge: JudgeConfig): string | undefined {
 export function defaultProviderFactory(overrides: Record<string, Provider> = {}): ProviderFactory {
   return (judge) => {
     const override = overrides[judge.provider];
-    if (override) return override;
+    if (override) {
+      return override;
+    }
     switch (judge.provider) {
       case 'anthropic':
         return anthropicProvider({

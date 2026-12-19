@@ -37,7 +37,11 @@ describe('renderHtml', () => {
     }
     const judge = run.judges[0] as RunResult['judges'][number];
     judge.name = '</script><script>alert(2)</script>';
-    for (const j of run.judgments) if (j.judge === 'haiku-4.5 · rubric-v3') j.judge = judge.name;
+    for (const j of run.judgments) {
+      if (j.judge === 'haiku-4.5 · rubric-v3') {
+        j.judge = judge.name;
+      }
+    }
     const html = renderHtml(computeReport(run, { bootstrapIterations: 10 }), { title: hostile });
     expect(html).not.toContain('<img src=x');
     expect(html).not.toContain('</script><script>alert');
@@ -48,7 +52,9 @@ describe('renderHtml', () => {
   it('renders every judge, the ceiling, the gate and the categories', () => {
     const gate = evaluateGate(report, { kappa: 0.9 });
     const html = renderHtml(report, { gate });
-    for (const j of report.judges) expect(html).toContain(j.name.replace(/'/g, '&#39;'));
+    for (const j of report.judges) {
+      expect(html).toContain(j.name.replace(/'/g, '&#39;'));
+    }
     expect(html).toContain('human ceiling');
     expect(html).toContain('gate failed');
     expect(html).toContain('Agreement per category');
@@ -62,7 +68,9 @@ describe('renderHtml', () => {
     const run = sampleRun({ items: 20, raters: 1 });
     run.judges = run.judges.slice(0, 1);
     run.judgments = run.judgments.filter((j) => j.judge === run.judges[0]?.name);
-    for (const it of run.items) it.category = undefined;
+    for (const it of run.items) {
+      it.category = undefined;
+    }
     const html = renderHtml(computeReport(run, { bootstrapIterations: 10 }));
     expect(html).not.toContain('class="tab"');
     expect(html).not.toContain('human ceiling');

@@ -1,12 +1,16 @@
 /** Illustrative numbers for the landing page and the live report demo. */
-export const BAND = (k: number): string =>
-  k >= 0.8
-    ? 'var(--strong)'
-    : k >= 0.6
-      ? 'var(--moderate)'
-      : k >= 0.4
-        ? 'var(--weak)'
-        : 'var(--poor)';
+export function colourForKappaBand(kappa: number): string {
+  if (kappa >= 0.8) {
+    return 'var(--strong)';
+  }
+  if (kappa >= 0.6) {
+    return 'var(--moderate)';
+  }
+  if (kappa >= 0.4) {
+    return 'var(--weak)';
+  }
+  return 'var(--poor)';
+}
 
 export const LABEL_COLOUR: Record<string, string> = {
   pass: 'var(--strong)',

@@ -45,20 +45,31 @@ export function validateExtractRule(rule: ExtractRule, where: string): void {
   }
 }
 
+function convertExtractedValueToString(value: unknown): string | null {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return null;
+}
+
 /** Map free text to a label from the set, case and whitespace insensitive. */
 export function normaliseLabel(text: unknown, labels: ReadonlyArray<string>): string | null {
-  const str =
-    typeof text === 'number' || typeof text === 'boolean'
-      ? String(text)
-      : typeof text === 'string'
-        ? text
-        : null;
-  if (str === null) return null;
-  const cleaned = str
+  const extractedText = convertExtractedValueToString(text);
+  if (extractedText === null) {
+    return null;
+  }
+  const cleaned = extractedText
     .trim()
     .replace(/^["'`*_\s]+|["'`*_.\s]+$/g, '')
     .toLowerCase();
-  for (const label of labels) if (label.toLowerCase() === cleaned) return label;
+  for (const label of labels) {
+    if (label.toLowerCase() === cleaned) {
+      return label;
+    }
+  }
   return null;
 }
 
@@ -76,21 +87,29 @@ export function extractLabel(
       const flags = rule.flags ?? 'i';
       const re = new RegExp(rule.pattern, flags.replace('g', ''));
       const match = re.exec(raw);
-      if (!match) return { label: null };
+      if (!match) {
+        return { label: null };
+      }
       const group = rule.group ?? (match.length > 1 ? 1 : 0);
       return { label: normaliseLabel(match[group], labels) };
     }
     case 'json': {
       const obj = firstJsonObject(raw);
-      if (!obj) return { label: null };
+      if (!obj) {
+        return { label: null };
+      }
       const out: Extracted = { label: normaliseLabel(getPath(obj, rule.field), labels) };
       if (rule.confidenceField) {
         const c = Number(getPath(obj, rule.confidenceField));
-        if (Number.isFinite(c)) out.confidence = c;
+        if (Number.isFinite(c)) {
+          out.confidence = c;
+        }
       }
       if (rule.reasonField) {
         const r = getPath(obj, rule.reasonField);
-        if (typeof r === 'string') out.reason = r.slice(0, 2000);
+        if (typeof r === 'string') {
+          out.reason = r.slice(0, 2000);
+        }
       }
       return out;
     }
@@ -107,8 +126,12 @@ export function lastLabelMention(raw: string, labels: ReadonlyArray<string>): st
     let m: RegExpExecArray | null = re.exec(raw);
     while (m !== null) {
       const index = m.index + (m[1]?.length ?? 0);
-      if (best === null || index > best.index) best = { index, label };
-      if (m[0].length === 0) re.lastIndex++;
+      if (best === null || index > best.index) {
+        best = { index, label };
+      }
+      if (m[0].length === 0) {
+        re.lastIndex++;
+      }
       m = re.exec(raw);
     }
   }
@@ -122,21 +145,29 @@ function escapeRegExp(s: string): string {
 /** Find and parse the first balanced JSON object in a string. */
 export function firstJsonObject(text: string): Record<string, unknown> | null {
   const start = text.indexOf('{');
-  if (start === -1) return null;
+  if (start === -1) {
+    return null;
+  }
   let depth = 0;
   let inString = false;
   let escaped = false;
   for (let i = start; i < text.length; i++) {
     const ch = text[i];
     if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === '"') inString = false;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
       continue;
     }
-    if (ch === '"') inString = true;
-    else if (ch === '{') depth++;
-    else if (ch === '}') {
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
       depth--;
       if (depth === 0) {
         try {
@@ -156,8 +187,12 @@ export function firstJsonObject(text: string): Record<string, unknown> | null {
 function getPath(obj: Record<string, unknown>, path: string): unknown {
   let cur: unknown = obj;
   for (const part of path.split('.')) {
-    if (cur === null || typeof cur !== 'object') return undefined;
-    if (part === '__proto__' || part === 'constructor' || part === 'prototype') return undefined;
+    if (cur === null || typeof cur !== 'object') {
+      return undefined;
+    }
+    if (part === '__proto__' || part === 'constructor' || part === 'prototype') {
+      return undefined;
+    }
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur;

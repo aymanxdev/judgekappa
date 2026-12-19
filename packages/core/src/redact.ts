@@ -25,7 +25,9 @@ const RULES: ReadonlyArray<{ re: RegExp; to: string }> = [
 
 export function redact(text: string): string {
   let out = text;
-  for (const { re, to } of RULES) out = out.replace(re, to);
+  for (const { re, to } of RULES) {
+    out = out.replace(re, to);
+  }
   return out;
 }
 
@@ -34,7 +36,9 @@ export function redactError(err: unknown): Error {
   if (err instanceof Error) {
     const e = new Error(redact(err.message));
     e.name = err.name;
-    if (err.stack) e.stack = redact(err.stack);
+    if (err.stack) {
+      e.stack = redact(err.stack);
+    }
     return e;
   }
   return new Error(redact(String(err)));

@@ -37,11 +37,17 @@ export function bootstrapCI(
   const values: number[] = [];
   const indices = new Array<number>(n);
   for (let it = 0; it < iterations; it++) {
-    for (let i = 0; i < n; i++) indices[i] = Math.floor(rng() * n);
+    for (let i = 0; i < n; i++) {
+      indices[i] = Math.floor(rng() * n);
+    }
     const v = statistic(indices);
-    if (Number.isFinite(v)) values.push(v);
+    if (Number.isFinite(v)) {
+      values.push(v);
+    }
   }
-  if (values.length === 0) return { low: Number.NaN, high: Number.NaN, level, iterations, seed };
+  if (values.length === 0) {
+    return { low: Number.NaN, high: Number.NaN, level, iterations, seed };
+  }
   values.sort((x, y) => x - y);
   const tail = (1 - level) / 2;
   return {
@@ -54,7 +60,9 @@ export function bootstrapCI(
 }
 
 function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 1) return sorted[0] as number;
+  if (sorted.length === 1) {
+    return sorted[0] as number;
+  }
   const pos = p * (sorted.length - 1);
   const lo = Math.floor(pos);
   const hi = Math.ceil(pos);

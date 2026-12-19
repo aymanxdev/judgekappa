@@ -12,8 +12,8 @@ import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
 import { findNearestEnvFile, loadApiKeysFromEnvFile } from '../env-file.js';
 import { CliError, writeText } from '../io.js';
 import {
+  type CommandEnvironment,
   GATE_FLAGS,
-  type Io,
   REPORT_FLAGS,
   buildReport,
   emitReport,
@@ -75,10 +75,14 @@ wins over it.
 Options
 ${formatFlags(FLAGS)}`;
 
-export async function run(argv: string[], io: Io): Promise<number> {
+export async function run(argv: string[], commandEnvironment: CommandEnvironment): Promise<number> {
   const { flags } = parseArgs(argv, FLAGS);
-  if (typeof flags.items !== 'string') throw new CliError('run: --items <path> is required');
-  if (typeof flags.judges !== 'string') throw new CliError('run: --judges <path> is required');
+  if (typeof flags.items !== 'string') {
+    throw new CliError('run: --items <path> is required');
+  }
+  if (typeof flags.judges !== 'string') {
+    throw new CliError('run: --judges <path> is required');
+  }
 
   const config = await loadConfig(flags.judges);
   const apiKeyNames = [
@@ -88,33 +92,37 @@ export async function run(argv: string[], io: Io): Promise<number> {
         .filter((name): name is string => name !== undefined),
     ),
   ];
-  const nearestEnvFile = findNearestEnvFile(io.cwd);
+  const nearestEnvFile = findNearestEnvFile(commandEnvironment.workingFolder);
   if (nearestEnvFile && apiKeyNames.length > 0) {
     const filledInNames = loadApiKeysFromEnvFile(nearestEnvFile, apiKeyNames, process.env);
     if (filledInNames.length > 0) {
-      io.stderr(
-        `env   read ${filledInNames.join(', ')} from ${relative(io.cwd, nearestEnvFile)}\n`,
+      commandEnvironment.printMessage(
+        `env   read ${filledInNames.join(', ')} from ${relative(commandEnvironment.workingFolder, nearestEnvFile)}\n`,
       );
     }
   }
 
   const loaded = await loadItems(flags.items, { labels: config.labels });
   let items = loaded.items;
-  if (typeof flags.limit === 'number' && flags.limit > 0) items = items.slice(0, flags.limit);
+  if (typeof flags.limit === 'number' && flags.limit > 0) {
+    items = items.slice(0, flags.limit);
+  }
 
   const cache = flags.cache === false ? noCache : fileCache(String(flags['cache-dir']));
   const samples = typeof flags.samples === 'number' ? flags.samples : 1;
   const total = items.length * config.judges.length * samples;
-  io.stderr(
+  commandEnvironment.printMessage(
     `reading ${items.length} labelled items · ${config.labels.length} classes · ${config.judges.length} judge${config.judges.length === 1 ? '' : 's'} · ${samples} sample${samples === 1 ? '' : 's'} · ${total} calls\n`,
   );
 
   let lastLine = '';
   const progress = (p: RunProgress) => {
-    if (!io.isTTY) return;
+    if (!commandEnvironment.isInteractiveTerminal) {
+      return;
+    }
     const line = `  ${p.done}/${p.total}  cached ${p.cached}  failed ${p.failed}  ${p.judge}`;
     if (line !== lastLine) {
-      io.stderr(`\r${line.padEnd(78)}`);
+      commandEnvironment.printMessage(`\r${line.padEnd(78)}`);
       lastLine = line;
     }
   };
@@ -129,16 +137,21 @@ export async function run(argv: string[], io: Io): Promise<number> {
     timeoutMs: typeof flags.timeout === 'number' ? flags.timeout : 60_000,
     cache,
     onProgress: progress,
-    onWarning: (m) => io.stderr(`${io.isTTY ? '\n' : ''}warn  ${m}\n`),
+    onWarning: (m) =>
+      commandEnvironment.printMessage(
+        `${commandEnvironment.isInteractiveTerminal ? '\n' : ''}warn  ${m}\n`,
+      ),
   });
-  if (io.isTTY && lastLine) io.stderr('\n');
+  if (commandEnvironment.isInteractiveTerminal && lastLine) {
+    commandEnvironment.printMessage('\n');
+  }
 
   const outPath = typeof flags.out === 'string' ? flags.out : 'out/run.json';
   await writeText(outPath, `${JSON.stringify(result, null, 2)}\n`);
-  io.stderr(`ok    saved run to ${resolve(outPath)}\n\n`);
+  commandEnvironment.printMessage(`ok    saved run to ${resolve(outPath)}\n\n`);
 
   const report = buildReport(result, flags);
   const gate = flags.gate || gateFromFlags(flags) ? gateFromFlags(flags, config.gate) : undefined;
-  const { gatePassed } = await emitReport(report, flags, io, { gate });
+  const { gatePassed } = await emitReport(report, flags, commandEnvironment, { gate });
   return gatePassed ? 0 : 1;
 }

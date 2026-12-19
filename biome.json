@@ -24,7 +24,14 @@
         "noExplicitAny": "error"
       },
       "style": {
-        "noNonNullAssertion": "warn"
+        "noNonNullAssertion": "warn",
+        "noParameterAssign": "error",
+        "noUselessElse": "error",
+        "useBlockStatements": "error",
+        "useForOf": "error"
+      },
+      "nursery": {
+        "noNestedTernary": "error"
       }
     }
   },

@@ -44,11 +44,15 @@ export function kappaFromMatrix(m: ConfusionMatrix, options: KappaOptions = {}):
   const weighting = options.weighting ?? 'none';
   const k = m.labels.length;
   const n = m.n;
-  if (n === 0) return { kappa: Number.NaN, po: Number.NaN, pe: Number.NaN, n, weighting };
+  if (n === 0) {
+    return { kappa: Number.NaN, po: Number.NaN, pe: Number.NaN, n, weighting };
+  }
 
   // Disagreement weights: 0 on the diagonal, growing with distance for ordinal weightings.
   const w = (i: number, j: number): number => {
-    if (weighting === 'none') return i === j ? 0 : 1;
+    if (weighting === 'none') {
+      return i === j ? 0 : 1;
+    }
     const d = Math.abs(i - j) / Math.max(k - 1, 1);
     return weighting === 'linear' ? d : d * d;
   };

@@ -7,7 +7,7 @@ import * as gate from './commands/gate.js';
 import * as init from './commands/init.js';
 import * as report from './commands/report.js';
 import * as run from './commands/run.js';
-import type { Io } from './commands/shared.js';
+import type { CommandEnvironment } from './commands/shared.js';
 import { CliError } from './io.js';
 import { version } from './version.js';
 
@@ -56,44 +56,51 @@ Docs: https://github.com/aymanxdev/judgekappa
 }
 
 /** Dispatch and map errors to exit codes. Exported so tests can drive it. */
-export async function main(argv: string[], io: Io): Promise<number> {
+export async function main(
+  argv: string[],
+  commandEnvironment: CommandEnvironment,
+): Promise<number> {
   const [first, ...rest] = argv;
   if (!first || first === '--help' || first === '-h' || first === 'help') {
-    io.stdout(usage());
+    commandEnvironment.printOutput(usage());
     return 0;
   }
   if (first === '--version' || first === '-v' || first === 'version') {
-    io.stdout(`${version()}\n`);
+    commandEnvironment.printOutput(`${version()}\n`);
     return 0;
   }
   if (!(first in COMMANDS)) {
-    io.stderr(`unknown command '${first}'\n\n${usage()}`);
+    commandEnvironment.printMessage(`unknown command '${first}'\n\n${usage()}`);
     return 2;
   }
   const command = COMMANDS[first as CommandName];
   if (rest.includes('--help') || rest.includes('-h')) {
-    io.stdout(`${command.help}\n`);
+    commandEnvironment.printOutput(`${command.help}\n`);
     return 0;
   }
   try {
-    return await command.exec(rest, io);
+    return await command.exec(rest, commandEnvironment);
   } catch (err) {
     if (err instanceof ArgsError) {
-      io.stderr(`error: ${err.message}\n\n${command.help}\n`);
+      commandEnvironment.printMessage(`error: ${err.message}\n\n${command.help}\n`);
       return 2;
     }
     if (err instanceof CliError) {
-      io.stderr(`error: ${redact(err.message)}\n`);
+      commandEnvironment.printMessage(`error: ${redact(err.message)}\n`);
       return err.exitCode;
     }
     if (err instanceof ConfigError || err instanceof ItemsError || err instanceof ProviderError) {
-      io.stderr(`error: ${redact(err.message)}\n`);
+      commandEnvironment.printMessage(`error: ${redact(err.message)}\n`);
       return 2;
     }
     const message = err instanceof Error ? err.message : String(err);
-    io.stderr(`error: ${redact(message)}\n`);
-    if (io.env.JUDGEKAPPA_DEBUG && err instanceof Error && err.stack) {
-      io.stderr(`${redact(err.stack)}\n`);
+    commandEnvironment.printMessage(`error: ${redact(message)}\n`);
+    if (
+      commandEnvironment.environmentVariables.JUDGEKAPPA_DEBUG &&
+      err instanceof Error &&
+      err.stack
+    ) {
+      commandEnvironment.printMessage(`${redact(err.stack)}\n`);
     }
     return 1;
   }
@@ -101,14 +108,14 @@ export async function main(argv: string[], io: Io): Promise<number> {
 
 const isEntry = process.argv[1] && /[\\/]cli\.(js|ts)$/.test(process.argv[1]);
 if (isEntry) {
-  const io: Io = {
-    stdout: (s) => process.stdout.write(s),
-    stderr: (s) => process.stderr.write(s),
-    env: process.env,
-    isTTY: Boolean(process.stderr.isTTY),
-    cwd: process.cwd(),
+  const commandEnvironment: CommandEnvironment = {
+    printOutput: (text) => process.stdout.write(text),
+    printMessage: (text) => process.stderr.write(text),
+    environmentVariables: process.env,
+    isInteractiveTerminal: Boolean(process.stderr.isTTY),
+    workingFolder: process.cwd(),
   };
-  main(process.argv.slice(2), io).then(
+  main(process.argv.slice(2), commandEnvironment).then(
     (code) => {
       process.exitCode = code;
     },

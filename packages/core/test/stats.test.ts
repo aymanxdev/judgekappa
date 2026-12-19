@@ -12,6 +12,8 @@ import {
 } from '../src/index.js';
 
 /** Expand a confusion matrix (rows rater A, cols rater B) into two label sequences. */
+const oppositeLabel = (label: string): string => (label === 'pass' ? 'fail' : 'pass');
+
 function expand(labels: string[], counts: number[][]): [string[], string[]] {
   const a: string[] = [];
   const b: string[] = [];
@@ -152,8 +154,8 @@ describe("Krippendorff's alpha", () => {
     const b: string[] = [];
     for (let i = 0; i < 4000; i++) {
       const truth = rng() < 0.5 ? 'pass' : 'fail';
-      a.push(rng() < 0.9 ? truth : truth === 'pass' ? 'fail' : 'pass');
-      b.push(rng() < 0.9 ? truth : truth === 'pass' ? 'fail' : 'pass');
+      a.push(rng() < 0.9 ? truth : oppositeLabel(truth));
+      b.push(rng() < 0.9 ? truth : oppositeLabel(truth));
     }
     const k = cohensKappa(a, b, ['pass', 'fail']).kappa;
     const al = krippendorffsAlpha([a, b], { labels: ['pass', 'fail'] }).alpha;

@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 import type { RunResult } from '@judgekappa/core';
 import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
 import { CliError, readRun } from '../io.js';
-import { type Io, REPORT_FLAGS, buildReport, emitReport } from './shared.js';
+import { type CommandEnvironment, REPORT_FLAGS, buildReport, emitReport } from './shared.js';
 
 const FLAGS: FlagSpecs = { ...REPORT_FLAGS };
 
@@ -19,7 +19,9 @@ ${formatFlags(FLAGS)}`;
 /** Merge runs over identical items into one run with the union of judges. */
 export function mergeRuns(runs: Array<{ path: string; run: RunResult }>): RunResult {
   const first = runs[0];
-  if (!first) throw new CliError('compare: give at least one run file');
+  if (!first) {
+    throw new CliError('compare: give at least one run file');
+  }
   const base = first.run;
   const ids = base.items.map((i) => i.id).join('\n');
   const labels = base.labels.join('\n');
@@ -43,24 +45,35 @@ export function mergeRuns(runs: Array<{ path: string; run: RunResult }>): RunRes
     }
     for (const judge of run.judges) {
       let name = judge.name;
-      if (names.has(name)) name = `${judge.name} (${basename(path, '.json')})`;
+      if (names.has(name)) {
+        name = `${judge.name} (${basename(path, '.json')})`;
+      }
       names.add(name);
       merged.judges.push({ ...judge, name });
       for (const j of run.judgments) {
-        if (j.judge === judge.name) merged.judgments.push({ ...j, judge: name });
+        if (j.judge === judge.name) {
+          merged.judgments.push({ ...j, judge: name });
+        }
       }
     }
   }
   return merged;
 }
 
-export async function compare(argv: string[], io: Io): Promise<number> {
+export async function compare(
+  argv: string[],
+  commandEnvironment: CommandEnvironment,
+): Promise<number> {
   const { positionals, flags } = parseArgs(argv, FLAGS);
-  if (positionals.length === 0) throw new CliError('compare: give one or more run.json files');
+  if (positionals.length === 0) {
+    throw new CliError('compare: give one or more run.json files');
+  }
   const runs = [];
-  for (const path of positionals) runs.push({ path, run: await readRun(path) });
+  for (const path of positionals) {
+    runs.push({ path, run: await readRun(path) });
+  }
   const merged = mergeRuns(runs);
   const rep = buildReport(merged, flags);
-  await emitReport(rep, flags, io, { title: positionals.join(' vs ') });
+  await emitReport(rep, flags, commandEnvironment, { title: positionals.join(' vs ') });
   return 0;
 }

@@ -9,24 +9,26 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseArgs } from '../src/args.js';
 import { main } from '../src/cli.js';
 import { ITEMS_CSV } from '../src/commands/init.js';
-import type { Io } from '../src/commands/shared.js';
+import type { CommandEnvironment } from '../src/commands/shared.js';
 
-function fakeIo(env: NodeJS.ProcessEnv = {}): Io & { out: string; err: string } {
-  const io = {
-    out: '',
-    err: '',
-    env: { NO_COLOR: '1', ...env },
-    isTTY: false,
+function createFakeCommandEnvironment(
+  extraEnvironmentVariables: NodeJS.ProcessEnv = {},
+): CommandEnvironment & { printedOutput: string; printedMessages: string } {
+  const commandEnvironment = {
+    printedOutput: '',
+    printedMessages: '',
+    environmentVariables: { NO_COLOR: '1', ...extraEnvironmentVariables },
+    isInteractiveTerminal: false,
     // An empty folder outside any repository, so a developer's own .env is never read.
-    cwd: mkdtempSync(join(tmpdir(), 'judgekappa-cwd-')),
-    stdout(s: string) {
-      io.out += s;
+    workingFolder: mkdtempSync(join(tmpdir(), 'judgekappa-cwd-')),
+    printOutput(text: string) {
+      commandEnvironment.printedOutput += text;
     },
-    stderr(s: string) {
-      io.err += s;
+    printMessage(text: string) {
+      commandEnvironment.printedMessages += text;
     },
   };
-  return io;
+  return commandEnvironment;
 }
 
 describe('parseArgs', () => {
@@ -55,24 +57,24 @@ describe('parseArgs', () => {
 
 describe('judgekappa cli', () => {
   it('prints usage and version', async () => {
-    const io = fakeIo();
-    expect(await main([], io)).toBe(0);
-    expect(io.out).toContain('Usage');
-    expect(io.out).toContain('judgekappa <command>');
-    const v = fakeIo();
-    expect(await main(['--version'], v)).toBe(0);
-    expect(v.out).toMatch(/^\d+\.\d+\.\d+/);
-    const bad = fakeIo();
-    expect(await main(['nope'], bad)).toBe(2);
-    expect(bad.err).toContain("unknown command 'nope'");
-    const help = fakeIo();
-    expect(await main(['run', '--help'], help)).toBe(0);
-    expect(help.out).toContain('--items');
+    const commandEnvironment = createFakeCommandEnvironment();
+    expect(await main([], commandEnvironment)).toBe(0);
+    expect(commandEnvironment.printedOutput).toContain('Usage');
+    expect(commandEnvironment.printedOutput).toContain('judgekappa <command>');
+    const versionCommand = createFakeCommandEnvironment();
+    expect(await main(['--version'], versionCommand)).toBe(0);
+    expect(versionCommand.printedOutput).toMatch(/^\d+\.\d+\.\d+/);
+    const unknownCommand = createFakeCommandEnvironment();
+    expect(await main(['nope'], unknownCommand)).toBe(2);
+    expect(unknownCommand.printedMessages).toContain("unknown command 'nope'");
+    const helpCommand = createFakeCommandEnvironment();
+    expect(await main(['run', '--help'], helpCommand)).toBe(0);
+    expect(helpCommand.printedOutput).toContain('--items');
   });
 
   it('demo prints a full report and can write html and json', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'judgekappa-cli-'));
-    const io = fakeIo();
+    const commandEnvironment = createFakeCommandEnvironment();
     const code = await main(
       [
         'demo',
@@ -85,12 +87,12 @@ describe('judgekappa cli', () => {
         '--csv',
         dir,
       ],
-      io,
+      commandEnvironment,
     );
     expect(code).toBe(0);
-    expect(io.out).toContain('AGREEMENT WITH HUMAN LABELS');
-    expect(io.out).toContain('CONFUSION MATRIX');
-    expect(io.out).toContain('wrote');
+    expect(commandEnvironment.printedOutput).toContain('AGREEMENT WITH HUMAN LABELS');
+    expect(commandEnvironment.printedOutput).toContain('CONFUSION MATRIX');
+    expect(commandEnvironment.printedOutput).toContain('wrote');
     const html = await readFile(join(dir, 'r.html'), 'utf8');
     expect(html).toContain('<title>judgekappa demo (synthetic data)</title>');
     const json = JSON.parse(await readFile(join(dir, 'r.json'), 'utf8')) as { judges: unknown[] };
@@ -101,27 +103,27 @@ describe('judgekappa cli', () => {
   });
 
   it('demo --format json prints the report as JSON', async () => {
-    const io = fakeIo();
-    expect(await main(['demo', '--items', '30', '--format', 'json'], io)).toBe(0);
-    const parsed = JSON.parse(io.out) as { items: number };
+    const commandEnvironment = createFakeCommandEnvironment();
+    expect(await main(['demo', '--items', '30', '--format', 'json'], commandEnvironment)).toBe(0);
+    const parsed = JSON.parse(commandEnvironment.printedOutput) as { items: number };
     expect(parsed.items).toBe(30);
   });
 
   it('init scaffolds an example and refuses to overwrite', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'judgekappa-init-'));
     const target = join(dir, 'example');
-    const io = fakeIo();
-    expect(await main(['init', target], io)).toBe(0);
+    const commandEnvironment = createFakeCommandEnvironment();
+    expect(await main(['init', target], commandEnvironment)).toBe(0);
     expect((await readdir(target)).sort()).toEqual([
       '.gitignore',
       'items.csv',
       'judges.yaml',
       'prompts',
     ]);
-    const again = fakeIo();
-    expect(await main(['init', target], again)).toBe(1);
-    expect(again.err).toContain('exists');
-    expect(await main(['init', target, '--force'], fakeIo())).toBe(0);
+    const secondInit = createFakeCommandEnvironment();
+    expect(await main(['init', target], secondInit)).toBe(1);
+    expect(secondInit.printedMessages).toContain('exists');
+    expect(await main(['init', target, '--force'], createFakeCommandEnvironment())).toBe(0);
     // The scaffolded config must pass validation.
     await expect(loadConfig(join(target, 'judges.yaml'))).resolves.toBeDefined();
   });
@@ -130,7 +132,9 @@ describe('judgekappa cli', () => {
     const root = join(import.meta.dirname, '..', '..', '..', 'examples');
     for (const dir of await readdir(root)) {
       const file = join(root, dir, 'judges.yaml');
-      if (!existsSync(file)) continue;
+      if (!existsSync(file)) {
+        continue;
+      }
       await expect(loadConfig(file), file).resolves.toBeDefined();
     }
   });
@@ -202,16 +206,16 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
       '--bootstrap',
       '50',
     ];
-    const io = fakeIo();
-    expect(await main(args, io)).toBe(0);
+    const commandEnvironment = createFakeCommandEnvironment();
+    expect(await main(args, commandEnvironment)).toBe(0);
     expect(requests).toBe(24);
-    expect(io.err).toContain('reading 24 labelled items');
-    expect(io.out).toContain('local');
-    expect(io.out).toMatch(/local\s+1\.000/);
+    expect(commandEnvironment.printedMessages).toContain('reading 24 labelled items');
+    expect(commandEnvironment.printedOutput).toContain('local');
+    expect(commandEnvironment.printedOutput).toMatch(/local\s+1\.000/);
 
     // Second run is served from cache: no new requests.
-    const io2 = fakeIo();
-    expect(await main(args, io2)).toBe(0);
+    const cachedRerun = createFakeCommandEnvironment();
+    expect(await main(args, cachedRerun)).toBe(0);
     expect(requests).toBe(24);
     const run = JSON.parse(await readFile(runPath, 'utf8')) as {
       judgments: Array<{ samples: Array<{ cached: boolean }> }>;
@@ -219,31 +223,33 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
     expect(run.judgments.every((j) => j.samples[0]?.cached)).toBe(true);
 
     // report recomputes offline; gate reads floors from judges.yaml.
-    const rep = fakeIo();
-    expect(await main(['report', runPath, '--bootstrap', '20', '--disagreements', '2'], rep)).toBe(
+    const reportCommand = createFakeCommandEnvironment();
+    expect(
+      await main(['report', runPath, '--bootstrap', '20', '--disagreements', '2'], reportCommand),
+    ).toBe(0);
+    expect(reportCommand.printedOutput).toContain('DISAGREEMENTS');
+    const passingGate = createFakeCommandEnvironment();
+    expect(await main(['gate', runPath, '--judges', join(dir, 'judges.yaml')], passingGate)).toBe(
       0,
     );
-    expect(rep.out).toContain('DISAGREEMENTS');
-    const gateOk = fakeIo();
-    expect(await main(['gate', runPath, '--judges', join(dir, 'judges.yaml')], gateOk)).toBe(0);
-    expect(gateOk.out).toContain('PASS');
-    const gateBad = fakeIo();
-    expect(await main(['gate', runPath, '--kappa', '1.5'], gateBad)).toBe(1);
-    expect(gateBad.out).toContain('FAIL');
-    expect(gateBad.out).toContain('exit 1');
+    expect(passingGate.printedOutput).toContain('PASS');
+    const failingGate = createFakeCommandEnvironment();
+    expect(await main(['gate', runPath, '--kappa', '1.5'], failingGate)).toBe(1);
+    expect(failingGate.printedOutput).toContain('FAIL');
+    expect(failingGate.printedOutput).toContain('exit 1');
 
     // compare merges runs over the same items.
-    const cmp = fakeIo();
-    expect(await main(['compare', runPath, runPath, '--bootstrap', '10'], cmp)).toBe(0);
-    expect(cmp.out).toContain('JUDGE VERSUS JUDGE');
-    expect(cmp.out).toContain('local (run)');
+    const compareCommand = createFakeCommandEnvironment();
+    expect(await main(['compare', runPath, runPath, '--bootstrap', '10'], compareCommand)).toBe(0);
+    expect(compareCommand.printedOutput).toContain('JUDGE VERSUS JUDGE');
+    expect(compareCommand.printedOutput).toContain('local (run)');
 
     // --limit only runs the first n items.
-    const lim = fakeIo();
+    const limitedRun = createFakeCommandEnvironment();
     expect(
-      await main([...args, '--limit', '3', '--out', join(dir, 'out', 'small.json')], lim),
+      await main([...args, '--limit', '3', '--out', join(dir, 'out', 'small.json')], limitedRun),
     ).toBe(0);
-    expect(lim.err).toContain('reading 3 labelled items');
+    expect(limitedRun.printedMessages).toContain('reading 3 labelled items');
   });
 
   it('fails cleanly on a bad config and never echoes a key', async () => {
@@ -253,17 +259,17 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
       join(dir, 'judges.yaml'),
       'labels: [pass, fail]\njudges:\n  - {name: j, provider: openai, model: m, prompt: "{{output}}", apiKey: sk-ant-api03-SECRETSECRETSECRET}\n',
     );
-    const io = fakeIo();
+    const commandEnvironment = createFakeCommandEnvironment();
     expect(
       await main(
         ['run', '--items', join(dir, 'items.csv'), '--judges', join(dir, 'judges.yaml')],
-        io,
+        commandEnvironment,
       ),
     ).toBe(2);
-    expect(io.err).toContain('not allowed in config');
-    expect(io.err).not.toContain('SECRETSECRET');
+    expect(commandEnvironment.printedMessages).toContain('not allowed in config');
+    expect(commandEnvironment.printedMessages).not.toContain('SECRETSECRET');
 
-    const missing = fakeIo({ OPENAI_API_KEY: '' });
+    const missingKeyRun = createFakeCommandEnvironment({ OPENAI_API_KEY: '' });
     await writeFile(
       join(dir, 'judges.yaml'),
       'labels: [pass, fail]\njudges:\n  - {name: j, provider: openai, model: m, prompt: "{{output}}"}\n',
@@ -282,9 +288,9 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
           '--out',
           join(dir, 'r.json'),
         ],
-        missing,
+        missingKeyRun,
       ),
     ).toBe(0);
-    expect(missing.err).toContain('OPENAI_API_KEY');
+    expect(missingKeyRun.printedMessages).toContain('OPENAI_API_KEY');
   });
 });

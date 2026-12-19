@@ -1,4 +1,4 @@
-import { BAND, heroJudges } from '@/lib/demo-data';
+import { colourForKappaBand, heroJudges } from '@/lib/demo-data';
 import styles from './blocks.module.css';
 
 export function KappaCard() {
@@ -12,7 +12,7 @@ export function KappaCard() {
         {heroJudges.map((j, i) => (
           <div className={styles.kappaRow} key={j.name}>
             <span className={styles.kappaName}>{j.name}</span>
-            <span className={styles.kappaVal} style={{ color: BAND(j.kappa) }}>
+            <span className={styles.kappaVal} style={{ color: colourForKappaBand(j.kappa) }}>
               {j.kappa.toFixed(2)}
             </span>
             <span className={styles.track}>
@@ -20,7 +20,7 @@ export function KappaCard() {
                 className={styles.fill}
                 style={{
                   width: `${Math.round(j.kappa * 100)}%`,
-                  background: BAND(j.kappa),
+                  background: colourForKappaBand(j.kappa),
                   animationDelay: `${0.35 + i * 0.1}s`,
                 }}
               />

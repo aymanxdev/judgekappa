@@ -76,7 +76,9 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
   const tasks: Task[] = [];
   for (const judge of options.judges) {
     for (const item of options.items) {
-      for (let s = 0; s < samples; s++) tasks.push({ item, judge, sample: s });
+      for (let s = 0; s < samples; s++) {
+        tasks.push({ item, judge, sample: s });
+      }
     }
   }
 
@@ -85,7 +87,9 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
 
   const runTask = async ({ item, judge, sample }: Task): Promise<void> => {
     const provider = providers.get(judge.name);
-    if (!provider) throw new Error(`no provider for judge '${judge.name}'`);
+    if (!provider) {
+      throw new Error(`no provider for judge '${judge.name}'`);
+    }
     const prompt = renderPrompt(judge.prompt, item, options.labels);
     const key = cacheKey({
       provider: provider.name,
@@ -194,7 +198,11 @@ export function aggregate(
   labels: ReadonlyArray<string>,
 ): Judgment {
   const votes = new Map<string, number>();
-  for (const s of samples) if (s.label !== null) votes.set(s.label, (votes.get(s.label) ?? 0) + 1);
+  for (const s of samples) {
+    if (s.label !== null) {
+      votes.set(s.label, (votes.get(s.label) ?? 0) + 1);
+    }
+  }
   let label: string | null = null;
   let best = 0;
   let tie = false;
@@ -208,7 +216,9 @@ export function aggregate(
       tie = true;
     }
   }
-  if (tie) label = null;
+  if (tie) {
+    label = null;
+  }
   const consistency = samples.length === 0 ? 0 : best / samples.length;
   const winner = samples.find((s) => s.label === label);
   const confidences = samples.map((s) => s.confidence).filter((c): c is number => c !== undefined);
@@ -222,7 +232,9 @@ export function aggregate(
   if (confidences.length > 0) {
     out.confidence = confidences.reduce((a, b) => a + b, 0) / confidences.length;
   }
-  if (winner?.reason) out.reason = winner.reason;
+  if (winner?.reason) {
+    out.reason = winner.reason;
+  }
   return out;
 }
 
@@ -254,7 +266,9 @@ async function withRetries<T>(
         !(signal?.aborted ?? false) &&
         attempt < attemptLimit &&
         (err instanceof ProviderError ? err.retryable : true);
-      if (!retryable) break;
+      if (!retryable) {
+        break;
+      }
       await sleep(Math.min(8000, 500 * 2 ** (attempt - 1)));
     }
   }
@@ -270,7 +284,9 @@ async function parallel<T>(
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
     while (next < tasks.length) {
-      if (signal?.aborted) return;
+      if (signal?.aborted) {
+        return;
+      }
       const task = tasks[next++] as T;
       await fn(task);
     }

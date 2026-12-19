@@ -18,7 +18,13 @@ export const BANDS: ReadonlyArray<{ max: number; label: AgreementBand }> = [
 ];
 
 export function band(value: number): AgreementBand | null {
-  if (!Number.isFinite(value)) return null;
-  for (const b of BANDS) if (value < b.max) return b.label;
+  if (!Number.isFinite(value)) {
+    return null;
+  }
+  for (const b of BANDS) {
+    if (value < b.max) {
+      return b.label;
+    }
+  }
   return 'strong';
 }

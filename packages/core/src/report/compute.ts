@@ -14,6 +14,20 @@ import type { Item, Judgment, LabelType, RunResult } from '../types.js';
 
 export type Direction = 'lenient' | 'harsh' | 'other';
 
+/**
+ * Which way a judge errs on ordinal labels listed best first: a better label
+ * than the humans gave is lenient, a worse one is harsh.
+ */
+export function directionOfJudgeError(
+  labelsBestFirst: ReadonlyArray<string>,
+  humanLabel: string,
+  judgeLabel: string,
+): 'lenient' | 'harsh' {
+  return labelsBestFirst.indexOf(judgeLabel) < labelsBestFirst.indexOf(humanLabel)
+    ? 'lenient'
+    : 'harsh';
+}
+
 export interface Disagreement {
   itemId: string;
   category: string | null;
@@ -104,9 +118,13 @@ export interface ComputeOptions {
 
 /** Majority human label, or null on a tie. */
 export function humanConsensus(item: Item, labels: ReadonlyArray<string>): string | null {
-  if (item.humanLabels.length === 1) return item.humanLabels[0] ?? null;
+  if (item.humanLabels.length === 1) {
+    return item.humanLabels[0] ?? null;
+  }
   const votes = new Map<string, number>();
-  for (const l of item.humanLabels) votes.set(l, (votes.get(l) ?? 0) + 1);
+  for (const l of item.humanLabels) {
+    votes.set(l, (votes.get(l) ?? 0) + 1);
+  }
   let best: string | null = null;
   let bestN = 0;
   let tie = false;
@@ -116,7 +134,9 @@ export function humanConsensus(item: Item, labels: ReadonlyArray<string>): strin
       best = l;
       bestN = v;
       tie = false;
-    } else if (v === bestN && v > 0) tie = true;
+    } else if (v === bestN && v > 0) {
+      tie = true;
+    }
   }
   return tie ? null : best;
 }
@@ -169,7 +189,9 @@ export function computeReport(run: RunResult, options: ComputeOptions = {}): Rep
 
     const categories = new Map<string, number[]>();
     run.items.forEach((it, i) => {
-      if (!it.category) return;
+      if (!it.category) {
+        return;
+      }
       const list = categories.get(it.category) ?? [];
       list.push(i);
       categories.set(it.category, list);
@@ -201,15 +223,17 @@ export function computeReport(run: RunResult, options: ComputeOptions = {}): Rep
     run.items.forEach((it, i) => {
       const h = consensus[i] ?? null;
       const j = jl[i] ?? null;
-      if (h === null || j === null || h === j) return;
+      if (h === null || j === null || h === j) {
+        return;
+      }
       const direction: Direction =
-        run.labelType === 'ordinal'
-          ? labels.indexOf(j) < labels.indexOf(h)
-            ? 'lenient'
-            : 'harsh'
-          : 'other';
-      if (direction === 'lenient') lenient++;
-      if (direction === 'harsh') harsh++;
+        run.labelType === 'ordinal' ? directionOfJudgeError(labels, h, j) : 'other';
+      if (direction === 'lenient') {
+        lenient++;
+      }
+      if (direction === 'harsh') {
+        harsh++;
+      }
       const jd = judgments[i];
       disagreements.push({
         itemId: it.id,

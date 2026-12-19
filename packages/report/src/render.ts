@@ -1,9 +1,25 @@
 import { createHash } from 'node:crypto';
 import type { GateResult, JudgeReport, Report } from '@judgekappa/core';
-import { rankJudges } from '@judgekappa/core';
+import { directionOfJudgeError, rankJudges } from '@judgekappa/core';
 import { attr, clip, esc, fmt, pct, slug } from './html.js';
 import { SCRIPT } from './script.js';
 import { STYLES } from './styles.js';
+
+const NOTE_FOR_ERROR_DIRECTION = {
+  lenient: ' Lenient rather than noisy.',
+  harsh: ' Harsh rather than noisy.',
+} as const;
+
+/** A confident wrong verdict is the most worrying, so it gets the strongest colour. */
+function colourForJudgeConfidence(confidence: number | null): string {
+  if (confidence !== null && confidence >= 0.9) {
+    return '#a63b4a';
+  }
+  if (confidence !== null && confidence >= 0.7) {
+    return '#8d6a1c';
+  }
+  return '#6a6480';
+}
 
 export interface HtmlOptions {
   title?: string | undefined;
@@ -66,8 +82,12 @@ ${ranked.map((j, i) => renderPanel(report, j, i === 0, options)).join('\n')}
 }
 
 function renderGate(gate: GateResult | null | undefined): string {
-  if (!gate) return '';
-  if (gate.passed) return `<div class="gate pass">gate passed · ${gate.checks} checks</div>`;
+  if (!gate) {
+    return '';
+  }
+  if (gate.passed) {
+    return `<div class="gate pass">gate passed · ${gate.checks} checks</div>`;
+  }
   return `<div class="gate fail">gate failed · ${gate.failures.length} of ${gate.checks} checks<ul>${gate.failures
     .map(
       (f) =>
@@ -143,7 +163,9 @@ function renderPairwise(report: Report): string {
 }
 
 function renderTabs(ranked: JudgeReport[]): string {
-  if (ranked.length <= 1) return '';
+  if (ranked.length <= 1) {
+    return '';
+  }
   return `<div class="tabs" role="tablist" aria-label="judge">${ranked
     .map(
       (j, i) =>
@@ -210,10 +232,15 @@ function renderMatrix(report: Report, j: JudgeReport): string {
   const cell = (v: number, r: number, c: number) => {
     const t = v / max;
     let style: string;
-    if (r === c) style = 'background:#6c4ae6;color:#fff;font-weight:500';
-    else if (v === 0) style = 'background:#f7f4ff;color:#9a95ab';
-    else if (t > 0.15) style = 'background:#e0d5fa;color:#4f2fbd;font-weight:500';
-    else style = 'background:#efeafe;color:#4f2fbd';
+    if (r === c) {
+      style = 'background:#6c4ae6;color:#fff;font-weight:500';
+    } else if (v === 0) {
+      style = 'background:#f7f4ff;color:#9a95ab';
+    } else if (t > 0.15) {
+      style = 'background:#e0d5fa;color:#4f2fbd;font-weight:500';
+    } else {
+      style = 'background:#efeafe;color:#4f2fbd';
+    }
     return `<span class="cell" style="${style}">${v}</span>`;
   };
   const rows = j.matrix.counts
@@ -222,15 +249,14 @@ function renderMatrix(report: Report, j: JudgeReport): string {
         `<span class="r">${esc(labels[r])}</span>${row.map((v, c) => cell(v, r, c)).join('')}<span class="t">${j.matrix.rowTotals[r]}</span>`,
     )
     .join('');
-  const note = j.worstCell
-    ? `Heaviest off diagonal cell: human <span class="mono">${esc(j.worstCell.row)}</span> read as judge <span class="mono">${esc(j.worstCell.col)}</span>, ${j.worstCell.count} items.${
-        report.labelType === 'ordinal'
-          ? labels.indexOf(j.worstCell.col) < labels.indexOf(j.worstCell.row)
-            ? ' Lenient rather than noisy.'
-            : ' Harsh rather than noisy.'
-          : ''
-      }`
-    : 'Every item sits on the diagonal.';
+  let note = 'Every item sits on the diagonal.';
+  if (j.worstCell) {
+    const errorDirectionNote =
+      report.labelType === 'ordinal'
+        ? NOTE_FOR_ERROR_DIRECTION[directionOfJudgeError(labels, j.worstCell.row, j.worstCell.col)]
+        : '';
+    note = `Heaviest off diagonal cell: human <span class="mono">${esc(j.worstCell.row)}</span> read as judge <span class="mono">${esc(j.worstCell.col)}</span>, ${j.worstCell.count} items.${errorDirectionNote}`;
+  }
   return `<div class="card">
 <h3>Confusion matrix</h3>
 <p class="sub" style="margin:6px 0 0">Rows are human, columns are judge.</p>
@@ -253,12 +279,7 @@ function renderDisagreements(report: Report, j: JudgeReport, options: HtmlOption
     .map((d) => {
       const text =
         `${d.itemId} ${d.category ?? ''} ${d.human} ${d.judge} ${d.reason ?? ''} ${d.output} ${d.input}`.toLowerCase();
-      const confStyle =
-        d.confidence !== null && d.confidence >= 0.9
-          ? 'color:#a63b4a'
-          : d.confidence !== null && d.confidence >= 0.7
-            ? 'color:#8d6a1c'
-            : 'color:#6a6480';
+      const confStyle = `color:${colourForJudgeConfidence(d.confidence)}`;
       const full =
         options.includeText === false
           ? ''
@@ -296,8 +317,14 @@ ${rows}
 
 function labelTone(report: Report, label: string): string {
   const i = report.labels.indexOf(label);
-  if (report.labels.length < 2 || i < 0) return '';
-  if (i === 0) return 'c-strong';
-  if (i === report.labels.length - 1) return 'c-poor';
+  if (report.labels.length < 2 || i < 0) {
+    return '';
+  }
+  if (i === 0) {
+    return 'c-strong';
+  }
+  if (i === report.labels.length - 1) {
+    return 'c-poor';
+  }
   return 'c-weak';
 }

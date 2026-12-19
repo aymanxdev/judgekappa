@@ -10,6 +10,7 @@ import type { Item, Judgment, RunResult } from '../src/index.js';
 
 const LABELS = ['pass', 'warn', 'fail'];
 const CATEGORIES = ['tone', 'citation', 'format'];
+const ONE_STEP_MORE_LENIENT_LABEL: Partial<Record<string, string>> = { fail: 'warn', warn: 'pass' };
 
 /** Deterministic synthetic run: a good judge, a lenient judge and a constant one. */
 function makeRun(n = 300, raters = 2): RunResult {
@@ -19,7 +20,9 @@ function makeRun(n = 300, raters = 2): RunResult {
     let acc = 0;
     for (let i = 0; i < p.length; i++) {
       acc += p[i] as number;
-      if (r < acc) return LABELS[i] as string;
+      if (r < acc) {
+        return LABELS[i] as string;
+      }
     }
     return LABELS[LABELS.length - 1] as string;
   };
@@ -34,8 +37,9 @@ function makeRun(n = 300, raters = 2): RunResult {
   for (let i = 0; i < n; i++) {
     const truth = pick([0.5, 0.25, 0.25]);
     const humanLabels = [truth];
-    for (let r = 1; r < raters; r++)
+    for (let r = 1; r < raters; r++) {
       humanLabels.push(rng() < 0.9 ? truth : pick([1 / 3, 1 / 3, 1 / 3]));
+    }
     const id = `it-${String(i).padStart(4, '0')}`;
     const category = CATEGORIES[i % CATEGORIES.length] as string;
     items.push({ id, input: `question ${i}`, output: `answer ${i}`, humanLabels, category });
@@ -50,8 +54,8 @@ function makeRun(n = 300, raters = 2): RunResult {
       reason: 'looked fine',
     });
 
-    const lenient =
-      truth === 'fail' && rng() < 0.5 ? 'warn' : truth === 'warn' && rng() < 0.5 ? 'pass' : truth;
+    const moreLenientLabel = ONE_STEP_MORE_LENIENT_LABEL[truth];
+    const lenient = moreLenientLabel !== undefined && rng() < 0.5 ? moreLenientLabel : truth;
     judgments.push({
       itemId: id,
       judge: 'lenient',

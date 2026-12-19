@@ -1,12 +1,23 @@
 'use client';
 
-import { BAND, LABEL_COLOUR, categories, disagreements } from '@/lib/demo-data';
+import { LABEL_COLOUR, categories, colourForKappaBand, disagreements } from '@/lib/demo-data';
 import { useMemo, useState } from 'react';
 import { Button } from 'react-aria-components';
 import styles from './demo-report.module.css';
 import { Chip, SearchField, Select } from './ui/fields';
 
 const LABELS = ['pass', 'warn', 'fail'];
+
+/** A confident wrong verdict is the most worrying, so it gets the strongest colour. */
+function colourForJudgeConfidence(judgeConfidence: number): string {
+  if (judgeConfidence >= 0.9) {
+    return 'var(--poor)';
+  }
+  if (judgeConfidence >= 0.7) {
+    return 'var(--weak)';
+  }
+  return 'var(--ink-muted)';
+}
 
 /** A live copy of the generated HTML report, so the docs can show filtering in place. */
 export function DemoReport() {
@@ -90,10 +101,13 @@ export function DemoReport() {
                   <span className={styles.track}>
                     <span
                       className={styles.fill}
-                      style={{ width: `${Math.round(c.kappa * 100)}%`, background: BAND(c.kappa) }}
+                      style={{
+                        width: `${Math.round(c.kappa * 100)}%`,
+                        background: colourForKappaBand(c.kappa),
+                      }}
                     />
                   </span>
-                  <span className={styles.v} style={{ color: BAND(c.kappa) }}>
+                  <span className={styles.v} style={{ color: colourForKappaBand(c.kappa) }}>
                     {c.kappa.toFixed(2)}
                   </span>
                 </div>
@@ -255,17 +269,7 @@ export function DemoReport() {
                     {d.reason}
                     <span className={styles.item}>{d.item}</span>
                   </span>
-                  <span
-                    className={styles.conf}
-                    style={{
-                      color:
-                        d.conf >= 0.9
-                          ? 'var(--poor)'
-                          : d.conf >= 0.7
-                            ? 'var(--weak)'
-                            : 'var(--ink-muted)',
-                    }}
-                  >
+                  <span className={styles.conf} style={{ color: colourForJudgeConfidence(d.conf) }}>
                     {d.conf.toFixed(2)}
                   </span>
                 </div>

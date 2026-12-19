@@ -31,12 +31,18 @@ export function confusionMatrix(
   for (let i = 0; i < a.length; i++) {
     const ai = a[i];
     const bi = b[i];
-    if (ai == null || bi == null) continue;
+    if (ai == null || bi == null) {
+      continue;
+    }
     const r = index.get(ai);
     const c = index.get(bi);
-    if (r === undefined || c === undefined) continue;
+    if (r === undefined || c === undefined) {
+      continue;
+    }
     const row = counts[r];
-    if (row) row[c] = (row[c] ?? 0) + 1;
+    if (row) {
+      row[c] = (row[c] ?? 0) + 1;
+    }
     n++;
   }
   const rowTotals = counts.map((row) => row.reduce((s, v) => s + v, 0));
@@ -46,9 +52,13 @@ export function confusionMatrix(
 
 /** Fraction of items on the diagonal. Returns NaN when the matrix is empty. */
 export function accuracyFromMatrix(m: ConfusionMatrix): number {
-  if (m.n === 0) return Number.NaN;
+  if (m.n === 0) {
+    return Number.NaN;
+  }
   let hit = 0;
-  for (let i = 0; i < m.labels.length; i++) hit += m.counts[i]?.[i] ?? 0;
+  for (let i = 0; i < m.labels.length; i++) {
+    hit += m.counts[i]?.[i] ?? 0;
+  }
   return hit / m.n;
 }
 
@@ -65,9 +75,13 @@ export function accuracy(
   for (let i = 0; i < a.length; i++) {
     const ai = a[i];
     const bi = b[i];
-    if (ai == null || bi == null) continue;
+    if (ai == null || bi == null) {
+      continue;
+    }
     n++;
-    if (ai === bi) hit++;
+    if (ai === bi) {
+      hit++;
+    }
   }
   return n === 0 ? Number.NaN : hit / n;
 }
@@ -80,7 +94,9 @@ export function worstCell(m: ConfusionMatrix): { row: string; col: string; count
   let best: { row: string; col: string; count: number } | null = null;
   for (let r = 0; r < m.labels.length; r++) {
     for (let c = 0; c < m.labels.length; c++) {
-      if (r === c) continue;
+      if (r === c) {
+        continue;
+      }
       const v = m.counts[r]?.[c] ?? 0;
       if (v > 0 && (best === null || v > best.count)) {
         best = { row: m.labels[r] as string, col: m.labels[c] as string, count: v };

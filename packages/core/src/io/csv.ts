@@ -10,7 +10,9 @@ export function parseCsv(text: string): string[][] {
   let inQuotes = false;
   let i = 0;
   // Strip a UTF-8 byte order mark.
-  if (text.charCodeAt(0) === 0xfeff) i = 1;
+  if (text.charCodeAt(0) === 0xfeff) {
+    i = 1;
+  }
   for (; i < text.length; i++) {
     const ch = text[i] as string;
     if (inQuotes) {
@@ -32,7 +34,9 @@ export function parseCsv(text: string): string[][] {
       row.push(field);
       field = '';
     } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
+      if (ch === '\r' && text[i + 1] === '\n') {
+        i++;
+      }
       row.push(field);
       field = '';
       rows.push(row);
@@ -41,7 +45,9 @@ export function parseCsv(text: string): string[][] {
       field += ch;
     }
   }
-  if (inQuotes) throw new Error('CSV: unterminated quoted field');
+  if (inQuotes) {
+    throw new Error('CSV: unterminated quoted field');
+  }
   if (field !== '' || row.length > 0) {
     row.push(field);
     rows.push(row);
@@ -49,8 +55,11 @@ export function parseCsv(text: string): string[][] {
   // Drop trailing blank lines.
   while (rows.length > 0) {
     const last = rows[rows.length - 1] as string[];
-    if (last.length === 1 && last[0] === '') rows.pop();
-    else break;
+    if (last.length === 1 && last[0] === '') {
+      rows.pop();
+    } else {
+      break;
+    }
   }
   return rows;
 }
@@ -59,7 +68,9 @@ export function parseCsv(text: string): string[][] {
 export function parseCsvObjects(text: string): Record<string, string>[] {
   const rows = parseCsv(text);
   const header = rows.shift();
-  if (!header) return [];
+  if (!header) {
+    return [];
+  }
   const keys = header.map((h) => h.trim());
   return rows.map((row, r) => {
     if (row.length > keys.length) {

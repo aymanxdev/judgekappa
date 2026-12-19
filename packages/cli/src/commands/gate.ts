@@ -2,7 +2,12 @@ import { evaluateGate, loadConfig } from '@judgekappa/core';
 import { shouldColour } from '../ansi.js';
 import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
 import { CliError, readRun } from '../io.js';
-import { GATE_FLAGS, type Io, buildReport, gateFromFlags } from './shared.js';
+import { type CommandEnvironment, GATE_FLAGS, buildReport, gateFromFlags } from './shared.js';
+
+const SHORT_NAME_FOR_GATE_CHECK: Partial<Record<string, string>> = {
+  perCategory: 'kappa',
+  maxLenient: 'lenient',
+};
 
 const FLAGS: FlagSpecs = {
   judges: {
@@ -24,13 +29,20 @@ come from the gate section of judges.yaml, and flags override them.
 Options
 ${formatFlags(FLAGS)}`;
 
-export async function gate(argv: string[], io: Io): Promise<number> {
+export async function gate(
+  argv: string[],
+  commandEnvironment: CommandEnvironment,
+): Promise<number> {
   const { positionals, flags } = parseArgs(argv, FLAGS);
   const path = positionals[0];
-  if (!path) throw new CliError('gate: give the path to a run.json');
+  if (!path) {
+    throw new CliError('gate: give the path to a run.json');
+  }
   const run = await readRun(path);
   let base = undefined;
-  if (typeof flags.judges === 'string') base = (await loadConfig(flags.judges)).gate;
+  if (typeof flags.judges === 'string') {
+    base = (await loadConfig(flags.judges)).gate;
+  }
   const cfg = gateFromFlags(flags, base);
   if (!cfg) {
     throw new CliError(
@@ -39,7 +51,13 @@ export async function gate(argv: string[], io: Io): Promise<number> {
   }
   const report = buildReport({ ...run }, { ...flags, bootstrap: 0 });
   const result = evaluateGate(report, cfg);
-  const colour = typeof flags.color === 'boolean' ? flags.color : shouldColour(io.env, io.isTTY);
+  const colour =
+    typeof flags.color === 'boolean'
+      ? flags.color
+      : shouldColour(
+          commandEnvironment.environmentVariables,
+          commandEnvironment.isInteractiveTerminal,
+        );
   const red = (s: string) => (colour ? `[31m${s}[0m` : s);
   const green = (s: string) => (colour ? `[32m${s}[0m` : s);
   const dim = (s: string) => (colour ? `[90m${s}[0m` : s);
@@ -47,18 +65,19 @@ export async function gate(argv: string[], io: Io): Promise<number> {
 
   for (const f of result.failures) {
     const what = f.check === 'perCategory' ? `${f.category ?? ''}`.padEnd(14) : ''.padEnd(14);
-    const metric =
-      f.check === 'perCategory' ? 'kappa' : f.check === 'maxLenient' ? 'lenient' : f.check;
+    const metric = SHORT_NAME_FOR_GATE_CHECK[f.check] ?? f.check;
     const delta = Number.isFinite(f.value) ? (f.value - f.floor).toFixed(2) : 'n/a';
-    io.stdout(
+    commandEnvironment.printOutput(
       `${red('FAIL')}  ${f.judge.slice(0, 26).padEnd(27)} ${what} ${metric.padEnd(8)} ${fmt(f.value)}  floor ${fmt(f.floor)}   ${dim(delta.startsWith('-') ? delta : `+${delta}`)}\n`,
     );
   }
   const passed = result.checks - result.failures.length;
   if (result.failures.length === 0) {
-    io.stdout(`${green('PASS')}  ${result.checks} checks · ${report.judges.length} judges\n`);
+    commandEnvironment.printOutput(
+      `${green('PASS')}  ${result.checks} checks · ${report.judges.length} judges\n`,
+    );
     return 0;
   }
-  io.stdout(`${green('PASS')}  ${passed} other checks\n${dim('exit 1')}\n`);
+  commandEnvironment.printOutput(`${green('PASS')}  ${passed} other checks\n${dim('exit 1')}\n`);
   return 1;
 }

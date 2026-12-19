@@ -12,13 +12,14 @@ import styles from './ui.module.css';
 type Variant = 'primary' | 'secondary' | 'dark' | 'ghost' | 'onDark';
 type Size = 'default' | 'small' | 'tiny';
 
+const CSS_CLASS_FOR_BUTTON_SIZE: Record<Size, string> = {
+  default: '',
+  small: styles.small ?? '',
+  tiny: styles.tiny ?? '',
+};
+
 const cls = (variant: Variant, size: Size, extra?: string) =>
-  [
-    styles.button,
-    styles[variant],
-    size === 'small' ? styles.small : size === 'tiny' ? styles.tiny : '',
-    extra ?? '',
-  ]
+  [styles.button, styles[variant], CSS_CLASS_FOR_BUTTON_SIZE[size], extra ?? '']
     .filter(Boolean)
     .join(' ');
 

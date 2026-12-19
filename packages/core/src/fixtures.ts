@@ -50,12 +50,20 @@ export function sampleRun(options: SampleRunOptions = {}): RunResult {
   const pick = <T>(list: ReadonlyArray<T>): T => list[Math.floor(rng() * list.length)] as T;
   const truthOf = () => {
     const r = rng();
-    return r < 0.5 ? 'pass' : r < 0.74 ? 'warn' : 'fail';
+    if (r < 0.5) {
+      return 'pass';
+    }
+    if (r < 0.74) {
+      return 'warn';
+    }
+    return 'fail';
   };
   const noisy = (truth: string, p: number) => (rng() < p ? truth : pick(LABELS));
   const shift = (label: string, towards: 'lenient' | 'harsh', p: number) => {
     const i = LABELS.indexOf(label);
-    if (rng() >= p) return label;
+    if (rng() >= p) {
+      return label;
+    }
     const j = towards === 'lenient' ? Math.max(0, i - 1) : Math.min(LABELS.length - 1, i + 1);
     return LABELS[j] as string;
   };
@@ -89,7 +97,9 @@ export function sampleRun(options: SampleRunOptions = {}): RunResult {
     const category = CATEGORIES[i % CATEGORIES.length] as string;
     const truth = truthOf();
     const humanLabels = [truth];
-    for (let r = 1; r < raters; r++) humanLabels.push(noisy(truth, 0.92));
+    for (let r = 1; r < raters; r++) {
+      humanLabels.push(noisy(truth, 0.92));
+    }
     items.push({ id, input: pick(INPUTS), output: pick(OUTPUTS), humanLabels, category });
 
     // A strong rubric judge with one weak category.

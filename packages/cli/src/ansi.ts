@@ -43,10 +43,15 @@ export function shouldColour(
   env: NodeJS.ProcessEnv = process.env,
   isTTY = process.stdout.isTTY,
 ): boolean {
-  if (env.NO_COLOR !== undefined && env.NO_COLOR !== '') return false;
-  if (env.FORCE_COLOR !== undefined && env.FORCE_COLOR !== '0' && env.FORCE_COLOR !== '')
+  if (env.NO_COLOR !== undefined && env.NO_COLOR !== '') {
+    return false;
+  }
+  if (env.FORCE_COLOR !== undefined && env.FORCE_COLOR !== '0' && env.FORCE_COLOR !== '') {
     return true;
-  if (env.TERM === 'dumb') return false;
+  }
+  if (env.TERM === 'dumb') {
+    return false;
+  }
   return Boolean(isTTY);
 }
 
