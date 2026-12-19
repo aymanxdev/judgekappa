@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -17,6 +17,8 @@ function fakeIo(env: NodeJS.ProcessEnv = {}): Io & { out: string; err: string } 
     err: '',
     env: { NO_COLOR: '1', ...env },
     isTTY: false,
+    // An empty folder outside any repository, so a developer's own .env is never read.
+    cwd: mkdtempSync(join(tmpdir(), 'judgekappa-cwd-')),
     stdout(s: string) {
       io.out += s;
     },

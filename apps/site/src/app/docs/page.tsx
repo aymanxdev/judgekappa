@@ -133,7 +133,7 @@ export default function Docs() {
                 <p>
                   A judge is a provider, a model, a prompt and a rule for pulling the label out of
                   the reply. Declare as many as you like and judgekappa will rank them. Keys come
-                  from the environment only, never from this file.
+                  from the environment or your <code>.env</code> file, never from this file.
                 </p>
                 <Code>
                   <C.c>{'# judges.yaml\n'}</C.c>

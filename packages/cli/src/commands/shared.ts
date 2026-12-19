@@ -13,6 +13,8 @@ export interface Io {
   stderr: (s: string) => void;
   env: NodeJS.ProcessEnv;
   isTTY: boolean;
+  /** The folder the command runs from; the .env search starts here. */
+  cwd: string;
 }
 
 /** Flags shared by every command that prints a report. */

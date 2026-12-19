@@ -20,8 +20,14 @@ changelog unless you ask otherwise.
 
 ## What judgekappa does with secrets
 
-- API keys are read from environment variables only: `ANTHROPIC_API_KEY`,
+- API keys are read from environment variables: `ANTHROPIC_API_KEY`,
   `OPENAI_API_KEY`, or the variable named by `apiKeyEnv` in `judges.yaml`.
+  `judgekappa run` fills in only those key variables from the nearest `.env`
+  file (current folder up to the repository root; outside a repository, only
+  the current folder). It ignores every other variable in the file, never
+  overrides one already set and never prints values.
+- `OPENAI_API_KEY` is only ever sent to api.openai.com. Any other host gets a
+  key only when `apiKeyEnv` names one.
 - A key appearing in a config file (`apiKey`, `api_key`, `key`, `token`) is a
   hard error, so a key cannot be committed by way of judgekappa config.
 - Keys are placed only in the request header for the configured provider.

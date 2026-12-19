@@ -106,6 +106,7 @@ if (isEntry) {
     stderr: (s) => process.stderr.write(s),
     env: process.env,
     isTTY: Boolean(process.stderr.isTTY),
+    cwd: process.cwd(),
   };
   main(process.argv.slice(2), io).then(
     (code) => {

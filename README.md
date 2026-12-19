@@ -126,10 +126,14 @@ gate:
   maxLenient: 0.05
 ```
 
-Keys are read from environment variables only (`ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`, or whatever `apiKeyEnv` names). A key in the config file is
-an error. Every completion is cached by content hash under `.judgekappa/cache`,
-so reruns are free and `--samples 3` only pays for new samples.
+Keys are read from environment variables (`ANTHROPIC_API_KEY`,
+`OPENAI_API_KEY`, or whatever `apiKeyEnv` names). `judgekappa run` also reads
+the nearest `.env` file, from the current folder up to the repository root
+(only those key variables, nothing else); a variable already set in your shell
+wins. Any host other than OpenAI gets a key only when `apiKeyEnv` names one.
+A key in the config file is an error.
+Every completion is cached by content hash under `.judgekappa/cache`, so reruns
+are free and `--samples 3` only pays for new samples.
 
 ## Library
 

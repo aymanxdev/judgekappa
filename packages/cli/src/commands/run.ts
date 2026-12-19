@@ -1,7 +1,15 @@
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import type { RunProgress } from '@judgekappa/core';
-import { fileCache, loadConfig, loadItems, noCache, runJudges } from '@judgekappa/core';
+import {
+  apiKeyVariableForJudge,
+  fileCache,
+  loadConfig,
+  loadItems,
+  noCache,
+  runJudges,
+} from '@judgekappa/core';
 import { type FlagSpecs, formatFlags, parseArgs } from '../args.js';
+import { findNearestEnvFile, loadApiKeysFromEnvFile } from '../env-file.js';
 import { CliError, writeText } from '../io.js';
 import {
   GATE_FLAGS,
@@ -58,8 +66,11 @@ const FLAGS: FlagSpecs = {
 export const help = `judgekappa run --items <path> --judges <path> [options]
 
 Send every item to every judge, save the judgments, and print the agreement
-report. API keys are read from the environment only (ANTHROPIC_API_KEY,
-OPENAI_API_KEY, or the apiKeyEnv named in judges.yaml).
+report. API keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, or the apiKeyEnv named
+in judges.yaml) come from the environment, or from the nearest .env file in
+this folder or a parent folder up to the repository root. Only those key
+variables are read from the file, and a key already set in the environment
+wins over it.
 
 Options
 ${formatFlags(FLAGS)}`;
@@ -70,6 +81,23 @@ export async function run(argv: string[], io: Io): Promise<number> {
   if (typeof flags.judges !== 'string') throw new CliError('run: --judges <path> is required');
 
   const config = await loadConfig(flags.judges);
+  const apiKeyNames = [
+    ...new Set(
+      config.judges
+        .map(apiKeyVariableForJudge)
+        .filter((name): name is string => name !== undefined),
+    ),
+  ];
+  const nearestEnvFile = findNearestEnvFile(io.cwd);
+  if (nearestEnvFile && apiKeyNames.length > 0) {
+    const filledInNames = loadApiKeysFromEnvFile(nearestEnvFile, apiKeyNames, process.env);
+    if (filledInNames.length > 0) {
+      io.stderr(
+        `env   read ${filledInNames.join(', ')} from ${relative(io.cwd, nearestEnvFile)}\n`,
+      );
+    }
+  }
+
   const loaded = await loadItems(flags.items, { labels: config.labels });
   let items = loaded.items;
   if (typeof flags.limit === 'number' && flags.limit > 0) items = items.slice(0, flags.limit);

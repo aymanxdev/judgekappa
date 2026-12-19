@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   ProviderError,
   anthropicProvider,
+  apiKeyVariableForJudge,
   defaultProviderFactory,
   openaiProvider,
 } from '../src/index.js';
@@ -165,6 +166,16 @@ describe('openai provider', () => {
     expect((s.seen[0] as Seen).headers.authorization).toBeUndefined();
   });
 
+  it('never sends OPENAI_API_KEY to another host unless apiKeyEnv names it', async () => {
+    process.env.OPENAI_API_KEY = 'oa-key';
+    s.set(200, { choices: [{ message: { content: 'pass' } }] });
+    const otherHost = openaiProvider({ name: 'openai-compatible', baseUrl: `${s.base}/v1` });
+    expect((await otherHost.complete({ model: 'llama', prompt: 'x' })).text).toBe('pass');
+    expect((s.seen[0] as Seen).headers.authorization).toBeUndefined();
+    // Assigning undefined would store the string 'undefined' in process.env.
+    Reflect.deleteProperty(process.env, 'OPENAI_API_KEY');
+  });
+
   it('rejects a malformed response', async () => {
     s.set(200, { choices: [] });
     const p = openaiProvider({ name: 'openai-compatible', baseUrl: `${s.base}/v1` });
@@ -195,5 +206,40 @@ describe('defaultProviderFactory', () => {
     await expect(
       f(judge({ provider: 'fake' })).complete({ model: 'm', prompt: 'x' }),
     ).rejects.toThrow(/only available programmatically/);
+  });
+});
+
+describe('apiKeyVariableForJudge', () => {
+  const judgeWith = (over: Partial<JudgeConfig>): JudgeConfig => ({
+    name: 'j',
+    provider: 'anthropic',
+    model: 'm',
+    prompt: 'p',
+    extract: { type: 'label' },
+    ...over,
+  });
+
+  it('names the key each provider sends', () => {
+    expect(apiKeyVariableForJudge(judgeWith({ provider: 'anthropic' }))).toBe('ANTHROPIC_API_KEY');
+    expect(apiKeyVariableForJudge(judgeWith({ provider: 'openai' }))).toBe('OPENAI_API_KEY');
+    expect(
+      apiKeyVariableForJudge(
+        judgeWith({
+          provider: 'openai-compatible',
+          baseUrl: 'https://llm.example.com/v1',
+        }),
+      ),
+    ).toBeUndefined();
+    expect(
+      apiKeyVariableForJudge(
+        judgeWith({ provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1' }),
+      ),
+    ).toBeUndefined();
+    expect(apiKeyVariableForJudge(judgeWith({ provider: 'fake' }))).toBeUndefined();
+  });
+
+  it('prefers the variable named by apiKeyEnv', () => {
+    const judge = judgeWith({ provider: 'openai-compatible', apiKeyEnv: 'EXAMPLE_PROVIDER_KEY' });
+    expect(apiKeyVariableForJudge(judge)).toBe('EXAMPLE_PROVIDER_KEY');
   });
 });

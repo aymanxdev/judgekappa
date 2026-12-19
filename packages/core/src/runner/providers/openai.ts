@@ -32,11 +32,10 @@ export function openaiProvider(options: OpenAIOptions = {}): Provider {
       if (req.maxTokens !== undefined) body.max_tokens = req.maxTokens;
       if (req.temperature !== undefined) body.temperature = req.temperature;
       const headers: Record<string, string> = {};
-      // Local servers often need no key; only insist on one for the real OpenAI endpoint
-      // or when the config names a variable explicitly.
-      if (options.apiKeyEnv || baseUrl.startsWith('https://api.openai.com')) {
-        headers.authorization = `Bearer ${readKey(envName)}`;
-      } else if (process.env[envName]) {
+      // OPENAI_API_KEY only ever goes to OpenAI. Any other host gets a key only when
+      // the config names one with apiKeyEnv; local servers usually need none.
+      const sendsToOpenAI = baseUrl.startsWith('https://api.openai.com');
+      if (options.apiKeyEnv || sendsToOpenAI) {
         headers.authorization = `Bearer ${readKey(envName)}`;
       }
       const data = (await postJson(

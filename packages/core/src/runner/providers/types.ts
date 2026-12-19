@@ -43,7 +43,7 @@ export function readKey(envName: string): string {
   const value = process.env[envName];
   if (!value || value.trim() === '') {
     throw new ProviderError(
-      `Missing API key: set the ${envName} environment variable (keys are only read from the environment).`,
+      `Missing API key: set ${envName} in your environment or in your project's .env file.`,
       { retryable: false },
     );
   }

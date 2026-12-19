@@ -13,6 +13,21 @@ export type { CompletionRequest, CompletionResponse, Provider } from './types.js
 
 export type ProviderFactory = (judge: JudgeConfig) => Provider;
 
+/** The environment variable holding the API key a judge sends, if it sends one. */
+export function apiKeyVariableForJudge(judge: JudgeConfig): string | undefined {
+  if (judge.apiKeyEnv) {
+    return judge.apiKeyEnv;
+  }
+  if (judge.provider === 'anthropic') {
+    return 'ANTHROPIC_API_KEY';
+  }
+  const sendsToOpenAI = !judge.baseUrl || judge.baseUrl.startsWith('https://api.openai.com');
+  if (judge.provider === 'openai' && sendsToOpenAI) {
+    return 'OPENAI_API_KEY';
+  }
+  return undefined;
+}
+
 /**
  * Build the provider a judge config asks for. The fake provider is only
  * available when the caller supplies it, so a config file cannot silently

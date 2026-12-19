@@ -49,9 +49,9 @@ export default function Privacy() {
           the same care as the source data.
         </li>
         <li>
-          API keys are read from environment variables only. They are never written to run files,
-          reports or the cache, and anything that looks like a key is redacted from logs and error
-          messages.
+          API keys are read from environment variables or your project&apos;s <code>.env</code>{' '}
+          file. They are never written to run files, reports or the cache, and anything that looks
+          like a key is redacted from logs and error messages.
         </li>
       </ul>
 
