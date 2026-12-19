@@ -185,6 +185,29 @@ describe('runJudges', () => {
     expect(warnings[0]).not.toContain('abcdefghijklmnop');
   });
 
+  it('always makes at least one attempt and rounds a fractional limit up', async () => {
+    const alwaysRateLimited = fakeProvider(() => {
+      throw new ProviderError('rate limited', { status: 429 });
+    });
+    const runWithAttemptLimit = (maxAttempts: number) =>
+      runJudges({
+        items: [items[0] as Item],
+        judges: [judge()],
+        labels: LABELS,
+        maxAttempts,
+        providerFactory: () => alwaysRateLimited,
+        sleep: async () => {},
+      });
+
+    const notANumber = await runWithAttemptLimit(Number.NaN);
+    expect(alwaysRateLimited.calls).toHaveLength(1);
+    expect(notANumber.judgments[0]?.samples[0]?.error).toContain('rate limited');
+
+    alwaysRateLimited.calls.length = 0;
+    await runWithAttemptLimit(2.5);
+    expect(alwaysRateLimited.calls).toHaveLength(3);
+  });
+
   it('honours the concurrency limit', async () => {
     let inFlight = 0;
     let peak = 0;

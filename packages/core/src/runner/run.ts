@@ -242,20 +242,23 @@ async function withRetries<T>(
   sleep: (ms: number) => Promise<void>,
   signal: AbortSignal | undefined,
 ): Promise<T> {
-  let attempt = 0;
-  for (;;) {
-    attempt++;
+  // Matches the old loop: NaN still makes one attempt, and 2.5 rounds up to 3.
+  const attemptLimit = Number.isNaN(maxAttempts) ? 1 : Math.max(1, Math.ceil(maxAttempts));
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attemptLimit; attempt++) {
     try {
       return await fn();
     } catch (err) {
+      lastError = err;
       const retryable =
         !(signal?.aborted ?? false) &&
-        attempt < maxAttempts &&
+        attempt < attemptLimit &&
         (err instanceof ProviderError ? err.retryable : true);
-      if (!retryable) throw err;
+      if (!retryable) break;
       await sleep(Math.min(8000, 500 * 2 ** (attempt - 1)));
     }
   }
+  throw lastError;
 }
 
 async function parallel<T>(
