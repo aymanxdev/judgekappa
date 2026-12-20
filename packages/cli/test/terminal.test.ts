@@ -1,6 +1,6 @@
 import { computeReport, evaluateGate, sampleRun } from '@judgekappa/core';
 import { describe, expect, it } from 'vitest';
-import { renderTerminal, widestLine, wrapText } from '../src/terminal.js';
+import { packEntriesIntoLines, renderTerminal, widestLine, wrapText } from '../src/terminal.js';
 
 const report = computeReport(sampleRun(), { bootstrapIterations: 200 });
 const ESC = String.fromCharCode(27);
@@ -25,6 +25,43 @@ describe('renderTerminal', () => {
     const plain = renderTerminal(report, { colour: false });
     const coloured = renderTerminal(report, { colour: true });
     expect(stripAnsi(coloured)).toBe(plain);
+  });
+
+  it('wraps the unparsed line to 80 columns when many judges fail to parse', () => {
+    const runWithManyJudges = sampleRun({ items: 60 });
+    const judgeNames = Array.from({ length: 8 }, (_, index) => `model-number-${index} · rubric`);
+    runWithManyJudges.judges = judgeNames.map((name) => ({
+      ...(runWithManyJudges.judges[0] as (typeof runWithManyJudges.judges)[number]),
+      name,
+    }));
+    const templateJudgments = runWithManyJudges.judgments.filter(
+      (judgment) => judgment.judge === runWithManyJudges.judgments[0]?.judge,
+    );
+    runWithManyJudges.judgments = judgeNames.flatMap((name) =>
+      templateJudgments.map((judgment, index) => ({
+        ...judgment,
+        judge: name,
+        label: index === 0 ? null : judgment.label,
+      })),
+    );
+    const reportText = renderTerminal(
+      computeReport(runWithManyJudges, { bootstrapIterations: 50 }),
+      { colour: false },
+    );
+    expect(widestLine(reportText)).toBeLessThanOrEqual(80);
+    for (const name of judgeNames) {
+      expect(reportText).toContain(`${name} 1`);
+    }
+  });
+
+  it('never splits an entry across lines', () => {
+    const packedLines = packEntriesIntoLines(
+      ['first-judge · rubric 2', 'second-judge · rubric 1', 'third-judge · zero-shot 4'],
+      'unparsed  ',
+      '   ',
+    );
+    expect(packedLines.every((packedLine) => packedLine.length <= 80)).toBe(true);
+    expect(packedLines.join('\n')).toContain('third-judge · zero-shot 4');
   });
 
   it('does not claim agreement when no item could be compared', () => {

@@ -15,7 +15,7 @@ export const site = {
 
 export const links = {
   issues: `${site.repo}/issues`,
-  changelog: `${site.repo}/blob/main/CHANGELOG.md`,
+  changelog: `${site.repo}/blob/main/packages/cli/CHANGELOG.md`,
   contributing: `${site.repo}/blob/main/CONTRIBUTING.md`,
   security: `${site.repo}/blob/main/SECURITY.md`,
   licence: `${site.repo}/blob/main/LICENSE`,
