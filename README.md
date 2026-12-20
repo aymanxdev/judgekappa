@@ -185,5 +185,5 @@ bootstrap are checked by hand computed cases. See `packages/core/test`.
 ## Project
 
 - [Docs and live demo](https://judgekappa.netlify.app)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+- [Changelog](packages/cli/CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 - MIT licensed. No telemetry, no accounts, no cookies.

@@ -1,5 +1,6 @@
 # Stages a new judgekappa version on npm when packages/cli/package.json changes
-# on main, normally by merging the version pull request.
+# on main, normally by merging a version pull request made with
+# `pnpm version-packages`.
 #
 # - No npm token exists anywhere: npm trusted publishing (OIDC) authenticates
 #   this workflow file, in the `npm` environment, in this repository.
