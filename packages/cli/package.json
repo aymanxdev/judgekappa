@@ -1,6 +1,6 @@
 {
   "name": "judgekappa",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Measure whether your LLM judge agrees with your human labels: Cohen's kappa, Krippendorff's alpha, confusion matrix and the disagreements worth reading.",
   "license": "MIT",
   "type": "module",
