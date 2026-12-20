@@ -24,7 +24,7 @@
     "@judgekappa/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vite": "^7",
