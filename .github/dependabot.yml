@@ -11,6 +11,12 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    # Major versions of the toolchain (TypeScript, Biome, Vitest and the
+    # rest) change config and behaviour, so they are upgraded one at a time
+    # on purpose rather than in a monthly batch.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       all-npm:
         patterns: ['*']

@@ -56,20 +56,11 @@ export function SiteFooter() {
       <div className={styles.footerBottom}>
         <div className={styles.footerBottomInner}>
           <span className={styles.copy}>
-            © {site.year} judgekappa contributors · MIT · no cookies, no tracking
-          </span>
-          <span className={styles.made}>
-            <span>Made with</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" aria-label="love" role="img">
-              <path
-                d="M12 20.6l-1.2-1.1C6.1 15.2 3 12.4 3 8.9 3 6.1 5.2 4 7.9 4c1.6 0 3.1.8 4.1 2.1C13 4.8 14.5 4 16.1 4 18.8 4 21 6.1 21 8.9c0 3.5-3.1 6.3-7.8 10.6L12 20.6z"
-                fill="#6c4ae6"
-              />
-            </svg>
-            <span>in London by</span>
-            <a href={site.author.url} rel="noopener" style={{ fontWeight: 500 }}>
+            © {site.year}{' '}
+            <a href={site.author.url} rel="noopener">
               {site.author.name}
-            </a>
+            </a>{' '}
+            · MIT · no cookies, no tracking
           </span>
         </div>
       </div>
