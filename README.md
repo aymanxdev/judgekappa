@@ -193,6 +193,6 @@ bootstrap are checked by hand computed cases. See `packages/core/test`.
 
 ## Project
 
-- [Docs and live demo](https://judgekappa.netlify.app)
+- [Docs](https://judgekappa.netlify.app/docs/) · [Live report demo](https://judgekappa.netlify.app/docs/#report): search and filter a real report in your browser
 - [Changelog](https://github.com/aymanxdev/judgekappa/blob/main/packages/cli/CHANGELOG.md) · [Contributing](https://github.com/aymanxdev/judgekappa/blob/main/CONTRIBUTING.md) · [Security](https://github.com/aymanxdev/judgekappa/blob/main/SECURITY.md) · [Code of conduct](https://github.com/aymanxdev/judgekappa/blob/main/CODE_OF_CONDUCT.md)
 - MIT licensed. No telemetry, no accounts, no cookies.
