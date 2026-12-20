@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MissingApiKeyError,
   ProviderError,
   aggregate,
   extractLabel,
@@ -259,6 +260,50 @@ describe('runJudges', () => {
     expect(failed.judgments[0]?.label).toBeNull();
     expect(failed.judgments[0]?.samples[0]?.error).toContain('[redacted]');
     expect(warnings[0]).not.toContain('abcdefghijklmnop');
+  });
+
+  it('stops the whole run at the first missing or rejected key', async () => {
+    const manyItems: Item[] = Array.from({ length: 50 }, (_, index) => ({
+      id: `item-${index}`,
+      input: 'q',
+      output: 'a',
+      humanLabels: ['pass'],
+    }));
+    const keyErrors = [
+      new MissingApiKeyError('Missing API key: set EXAMPLE_API_KEY.'),
+      new ProviderError('invalid x-api-key', { status: 401 }),
+    ];
+    for (const keyError of keyErrors) {
+      const providerWithoutKey = fakeProvider(() => {
+        throw keyError;
+      });
+      const warnings: string[] = [];
+      await expect(
+        runJudges({
+          items: manyItems,
+          judges: [judge()],
+          labels: LABELS,
+          concurrency: 4,
+          providerFactory: () => providerWithoutKey,
+          onWarning: (message) => warnings.push(message),
+          sleep: async () => {},
+        }),
+      ).rejects.toThrow(/judge 'fake-judge'.*Stopped the run/);
+      expect(providerWithoutKey.calls.length).toBeLessThanOrEqual(4);
+      expect(warnings).toEqual([]);
+    }
+  });
+
+  it('replays a fully cached run without needing the key', async () => {
+    const cache = memoryCache();
+    const options = { items, judges: [judge()], labels: LABELS, cache };
+    await runJudges({ ...options, providerFactory: () => fakeProvider(() => 'PASS') });
+    const providerWithoutKey = fakeProvider(() => {
+      throw new MissingApiKeyError('Missing API key: set EXAMPLE_API_KEY.');
+    });
+    const replay = await runJudges({ ...options, providerFactory: () => providerWithoutKey });
+    expect(providerWithoutKey.calls).toHaveLength(0);
+    expect(replay.judgments.every((judgment) => judgment.label === 'pass')).toBe(true);
   });
 
   it('always makes at least one attempt and rounds a fractional limit up', async () => {

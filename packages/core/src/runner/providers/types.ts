@@ -32,6 +32,21 @@ export class ProviderError extends Error {
   }
 }
 
+/** Thrown when a judge's API key is not set, so every request for it would fail. */
+export class MissingApiKeyError extends ProviderError {
+  constructor(message: string) {
+    super(message, { retryable: false });
+    this.name = 'MissingApiKeyError';
+  }
+}
+
+/** A missing or rejected key fails every remaining request the same way, so the run stops. */
+export function errorStopsTheWholeRun(error: unknown): boolean {
+  return (
+    error instanceof MissingApiKeyError || (error instanceof ProviderError && error.status === 401)
+  );
+}
+
 export type ProviderFamily = 'anthropic' | 'openai';
 
 const OFFICIAL_API = {
@@ -153,9 +168,7 @@ export function readKey(envName: string): string {
     const whereToSetIt = ENV_FILE_KEY_NAME_PATTERN.test(envName)
       ? "in your environment or in your project's .env file"
       : 'in your environment (only names ending in _API_KEY are read from .env)';
-    throw new ProviderError(`Missing API key: set ${envName} ${whereToSetIt}.`, {
-      retryable: false,
-    });
+    throw new MissingApiKeyError(`Missing API key: set ${envName} ${whereToSetIt}.`);
   }
   const trimmedKey = value.trim();
   rememberSecretForRedaction(trimmedKey);

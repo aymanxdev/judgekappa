@@ -292,6 +292,10 @@ function renderDisagreements(
     `   ${shown} of ${total} shown${hasConf ? '   sorted by judge confidence, desc' : ''}`,
   );
   line();
+  if (j.n === 0) {
+    line(p.dim('  none. no item had both a human label and a judge label to compare.'));
+    return;
+  }
   if (total === 0) {
     line(p.dim('  none. the judge and the humans agree on every item.'));
     return;
