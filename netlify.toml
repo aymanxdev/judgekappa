@@ -2,14 +2,12 @@
 [build]
   command = "pnpm build && pnpm build:site"
   publish = "apps/site/out"
+  # Only rebuild when the site or the packages it renders change.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/site packages package.json pnpm-lock.yaml netlify.toml"
 
 [build.environment]
   NODE_VERSION = "24"
   PNPM_FLAGS = "--frozen-lockfile"
-
-# Only rebuild when the site or the packages it renders change.
-[build.ignore]
-  command = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/site packages pnpm-lock.yaml netlify.toml"
 
 [[headers]]
   for = "/*"
