@@ -27,6 +27,19 @@ describe('renderTerminal', () => {
     expect(stripAnsi(coloured)).toBe(plain);
   });
 
+  it('does not claim agreement when no item could be compared', () => {
+    const runWithNoJudgeLabels = sampleRun({ items: 12 });
+    for (const judgment of runWithNoJudgeLabels.judgments) {
+      judgment.label = null;
+    }
+    const reportText = renderTerminal(
+      computeReport(runWithNoJudgeLabels, { bootstrapIterations: 50 }),
+      { colour: false },
+    );
+    expect(reportText).toContain('no item had both a human label and a judge label');
+    expect(reportText).not.toContain('agree on every item');
+  });
+
   it('lines up every row of the confusion matrix', () => {
     const reportText = renderTerminal(report, { colour: false });
     const confusionMatrixSection = (reportText.split('CONFUSION MATRIX')[1] as string).split(

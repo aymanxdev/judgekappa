@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
-import type { RunProgress } from '@judgekappa/core';
+import { relative } from 'node:path';
+import type { RunProgress, RunResult } from '@judgekappa/core';
 import {
   ConfigError,
   type JudgeConfig,
@@ -187,29 +187,34 @@ async function runWithKeysFromEnvFile(
     }
   };
 
-  const result = await runJudges({
-    items,
-    judges: config.judges,
-    labels: config.labels,
-    labelType: config.labelType,
-    samples,
-    concurrency: typeof flags.concurrency === 'number' ? flags.concurrency : 4,
-    timeoutMs: typeof flags.timeout === 'number' ? flags.timeout : 60_000,
-    cache,
-    approvedKeyDestinations,
-    onProgress: progress,
-    onWarning: (m) =>
-      commandEnvironment.printMessage(
-        `${commandEnvironment.isInteractiveTerminal ? '\n' : ''}warn  ${m}\n`,
-      ),
-  });
-  if (commandEnvironment.isInteractiveTerminal && lastLine) {
-    commandEnvironment.printMessage('\n');
+  let result: RunResult;
+  try {
+    result = await runJudges({
+      items,
+      judges: config.judges,
+      labels: config.labels,
+      labelType: config.labelType,
+      samples,
+      concurrency: typeof flags.concurrency === 'number' ? flags.concurrency : 4,
+      timeoutMs: typeof flags.timeout === 'number' ? flags.timeout : 60_000,
+      cache,
+      approvedKeyDestinations,
+      onProgress: progress,
+      onWarning: (m) =>
+        commandEnvironment.printMessage(
+          `${commandEnvironment.isInteractiveTerminal ? '\n' : ''}warn  ${m}\n`,
+        ),
+    });
+  } finally {
+    // End the progress line so a message after it starts on its own line.
+    if (commandEnvironment.isInteractiveTerminal && lastLine) {
+      commandEnvironment.printMessage('\n');
+    }
   }
 
   const outPath = typeof flags.out === 'string' ? flags.out : 'out/run.json';
   await writeText(outPath, `${JSON.stringify(result, null, 2)}\n`);
-  commandEnvironment.printMessage(`ok    saved run to ${resolve(outPath)}\n\n`);
+  commandEnvironment.printMessage(`ok    saved run to ${outPath}\n\n`);
 
   const report = buildReport(result, flags);
   const gate = flags.gate || gateFromFlags(flags) ? gateFromFlags(flags, config.gate) : undefined;

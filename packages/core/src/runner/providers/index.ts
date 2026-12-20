@@ -17,7 +17,9 @@ export type { FakeProvider, FakeResponder } from './fake.js';
 export { openaiProvider } from './openai.js';
 export {
   ENV_FILE_KEY_NAME_PATTERN,
+  MissingApiKeyError,
   ProviderError,
+  errorStopsTheWholeRun,
   isOfficialApiKeyName,
   isRetryable,
   officialBaseUrl,

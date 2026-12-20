@@ -388,7 +388,9 @@ describe('judgekappa run against a local OpenAI compatible server', () => {
         ],
         missingKeyRun,
       ),
-    ).toBe(0);
+    ).toBe(2);
     expect(missingKeyRun.printedMessages).toContain('OPENAI_API_KEY');
+    expect(missingKeyRun.printedMessages).toContain('Stopped the run');
+    expect(existsSync(join(dir, 'r.json'))).toBe(false);
   });
 });

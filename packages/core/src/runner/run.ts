@@ -20,7 +20,7 @@ import {
   hostForJudge,
   problemWithJudgeKeySetup,
 } from './providers/index.js';
-import { ProviderError, isOfficialApiKeyName } from './providers/types.js';
+import { ProviderError, errorStopsTheWholeRun, isOfficialApiKeyName } from './providers/types.js';
 import { renderPrompt } from './template.js';
 
 export interface RunProgress {
@@ -181,6 +181,11 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
         await cache.set(key, raw);
       } catch (err) {
         error = redact(err instanceof Error ? err.message : String(err));
+        if (errorStopsTheWholeRun(err)) {
+          throw new ProviderError(`judge '${judge.name}': ${error} Stopped the run.`, {
+            retryable: false,
+          });
+        }
         options.onWarning?.(`judge '${judge.name}' item '${item.id}': ${error}`);
         progress.failed++;
       }
@@ -329,14 +334,19 @@ async function parallel<T>(
   signal: AbortSignal | undefined,
 ): Promise<void> {
   let next = 0;
+  let firstFailure: { error: unknown } | undefined;
   const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
-    while (next < tasks.length) {
-      if (signal?.aborted) {
-        return;
-      }
+    while (next < tasks.length && firstFailure === undefined && !signal?.aborted) {
       const task = tasks[next++] as T;
-      await fn(task);
+      try {
+        await fn(task);
+      } catch (error) {
+        firstFailure ??= { error };
+      }
     }
   });
   await Promise.all(workers);
+  if (firstFailure !== undefined) {
+    throw firstFailure.error;
+  }
 }

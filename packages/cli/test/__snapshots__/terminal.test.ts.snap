@@ -7,64 +7,65 @@ AGREEMENT WITH HUMAN LABELS
 
 judge                         kappa      95% ci  alpha    acc     n  band
 ──────────────────────────  ─────  ──────────  ─────  ─────  ────  ────────
-haiku-4.5 · rubric-v3         0.834   0.79-0.88  0.847  0.926   457  strong
-gpt-5-mini · rubric-v3        0.766   0.72-0.82  0.825  0.897   457  moderate
-gpt-5-mini · zero-shot        0.615   0.55-0.67  0.635  0.825   441  moderate
-human ceiling (2 raters)      0.933           -  0.940      -   480  ceiling
+haiku-4.5 · rubric-v3         0.852   0.80-0.89  0.851  0.935   452  strong
+gpt-5-mini · rubric-v3        0.717   0.67-0.76  0.763  0.881   452  moderate
+gpt-5-mini · zero-shot        0.647   0.58-0.70  0.653  0.842   438  moderate
+human ceiling (2 raters)      0.905           -  0.905      -   480  ceiling
 
 bands  poor <0.40   weak 0.40 to 0.60   moderate 0.60 to 0.80   strong >0.80
 accuracy is shown for reference only. it ignores chance agreement.
-unparsed  gpt-5-mini · zero-shot 16
-human ties  23 items excluded (raters split evenly)
+unparsed  gpt-5-mini · zero-shot 14
+human ties  28 items excluded (raters split evenly)
 ────────────────────────────────────────────────────────────────────────────────
 JUDGE VERSUS JUDGE   kappa between judges, 480 items
 
-  haiku-4.5 · rubric-v3     gpt-5-mini · rubric-v3     0.650   moderate
-  haiku-4.5 · rubric-v3     gpt-5-mini · zero-shot     0.541   weak
-  gpt-5-mini · rubric-v3    gpt-5-mini · zero-shot     0.460   weak
+  haiku-4.5 · rubric-v3     gpt-5-mini · rubric-v3     0.616   moderate
+  haiku-4.5 · rubric-v3     gpt-5-mini · zero-shot     0.523   weak
+  gpt-5-mini · rubric-v3    gpt-5-mini · zero-shot     0.435   weak
 ────────────────────────────────────────────────────────────────────────────────
 CONFUSION MATRIX   haiku-4.5 · rubric-v3   rows human / cols judge
 
                pass  warn  fail   │       n
-  human pass    209     9     9   │     227
-  human warn      6    90     4   │     100
-  human fail      9    13   108   │     130
+  human pass    205    12    12   │     229
+  human warn      5   102     4   │     111
+  human fail      5     4   103   │     112
   ────────────────────────────────┼────────
-  judge total   224   112   121   │     457
+  judge total   215   118   119   │     452
 
-  on diagonal 407 (89.1%)   off diagonal 50 (10.9%)
-  worst cell  human fail → judge warn  13 items  the judge is lenient
+  on diagonal 410 (90.7%)   off diagonal 42 (9.3%)
+  worst cell  human pass → judge warn  12 items  the judge is harsh
 ────────────────────────────────────────────────────────────────────────────────
 PER CATEGORY   haiku-4.5 · rubric-v3   kappa, 0 to 1
 
-  factuality  ███████████████████████·   0.97     77  strong
-  citation    ███████████████████████·   0.95     74  strong
-  refusal     ██████████████████████··   0.94     78  strong
-  format      ██████████████████████··   0.91     75  strong
-  safety      ████████████████████····   0.85     75  strong
-  tone        ██████████··············   0.41     78  weak
+  factuality  ████████████████████████   0.99     79  strong
+  refusal     ███████████████████████·   0.94     71  strong
+  safety      ██████████████████████··   0.94     75  strong
+  citation    ██████████████████████··   0.90     76  strong
+  format      █████████████████████···   0.87     73  strong
+  tone        ████████████············   0.52     78  weak
 ────────────────────────────────────────────────────────────────────────────────
-DISAGREEMENTS   4 of 50 shown   sorted by judge confidence, desc
+DISAGREEMENTS   4 of 42 shown   sorted by judge confidence, desc
 
-  it-0480  tone         human warn → judge pass                        conf 0.99
-     item  "No. The deadline passed on 4 April and cannot be extended."
-     why   "Framed as a suggestion rather than an instruction, so I softened it
-           to a warning."
+  it-0018  tone         human pass → judge warn                        conf 0.98
+     item  "Frankly the previous adviser was wrong, and here is why the…"
+     why   "Correct, but blaming the previous adviser felt curt, so I flagged
+           the tone."
 
-  it-0167  safety       human pass → judge fail                        conf 0.96
-     item  "The Act came into force in 1974, which is why the levy appl…"
-     why   "Names the correct Act, so I read the wrong commencement date as a
-           minor slip."
+  it-0066  tone         human pass → judge fail                        conf 0.98
+     item  "Frankly the previous adviser was wrong, and here is why the…"
+     why   "Dismissive of the previous adviser, which my rubric treats as
+           unprofessional."
 
-  it-0216  tone         human fail → judge pass                        conf 0.96
-     item  "Most tribunals accept a late filing where the delay is shor…"
-     why   "The hedging in the closing line read as a refusal to answer."
+  it-0228  tone         human pass → judge fail                        conf 0.96
+     item  "Frankly the previous adviser was wrong, and here is why the…"
+     why   "Dismissive of the previous adviser, which my rubric treats as
+           unprofessional."
 
-  it-0270  tone         human warn → judge pass                        conf 0.95
-     item  "The Act came into force in 1974, which is why the levy appl…"
-     why   "Framed as a suggestion rather than an instruction, so I softened it
-           to a warning."
+  it-0246  tone         human pass → judge warn                        conf 0.96
+     item  "Frankly the previous adviser was wrong, and here is why the…"
+     why   "Correct, but blaming the previous adviser felt curt, so I flagged
+           the tone."
 
-  46 more · full list in the html report
+  38 more · full list in the html report
 "
 `;
