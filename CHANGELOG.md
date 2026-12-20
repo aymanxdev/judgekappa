@@ -5,6 +5,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [semantic versioning](https://semver.org/). Entries are
 generated from changesets; do not edit released sections by hand.
 
+## 0.1.1
+
+### Fixed
+
+- `judgekappa run` stops at the first missing or rejected API key instead
+  of sending every remaining request. A fully cached replay still needs no
+  key. ([#2](https://github.com/aymanxdev/judgekappa/pull/2))
+- The demo's explanations now match the item they explain.
+- "saved run to" shows the path as you gave it, not the full path.
+- The disagreements section no longer says the judge and the humans agree
+  on every item when no item could be compared.
+
 ## 0.1.0
 
 First release.
