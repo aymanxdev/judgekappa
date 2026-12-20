@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/judgekappa)](https://www.npmjs.com/package/judgekappa)
 [![CI](https://github.com/aymanxdev/judgekappa/actions/workflows/ci.yml/badge.svg)](https://github.com/aymanxdev/judgekappa/actions/workflows/ci.yml)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](https://github.com/aymanxdev/judgekappa/blob/main/LICENSE)
 
 ```sh
 pnpm add -D judgekappa      # or: npm install -D judgekappa
@@ -46,7 +46,7 @@ judgekappa run --items labels.csv --judges judges.yaml --html out/report.html
 
 No key to hand? `judgekappa demo` prints a complete report over synthetic data,
 and `judgekappa init` writes a 24 item example you can run as is.
-For real human labels, [`examples/helpsteer2`](examples/helpsteer2) runs three
+For real human labels, [`examples/helpsteer2`](https://github.com/aymanxdev/judgekappa/tree/main/examples/helpsteer2) runs three
 Claude judges over 200 responses scored by NVIDIA's HelpSteer2 annotators.
 
 ![The agreement table from that run: every judge scores between 0.27 and 0.35 kappa, against a human ceiling of 0.41](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/judgekappa-terminal.png)
@@ -82,6 +82,11 @@ data. Bands: poor below 0.40, weak to 0.60, moderate to 0.80, strong above.
 | JSON                  | `--json out/agreement.json`           | the full report model                                               |
 | CSV                   | `--csv out/`                          | agreement, matrix and disagreements as spreadsheets                 |
 | Exit code             | `judgekappa gate` or `run --gate`       | 1 when any floor in `judges.yaml` is breached                       |
+
+![The HTML report from the HelpSteer2 run: the agreement table, each judge's kappa, alpha and accuracy, a confusion matrix and searchable disagreements](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/judgekappa-report.gif)
+
+The HTML report from the same HelpSteer2 run: one file you can open offline,
+with every disagreement searchable and filterable by label and category.
 
 ## Commands
 
@@ -189,5 +194,5 @@ bootstrap are checked by hand computed cases. See `packages/core/test`.
 ## Project
 
 - [Docs and live demo](https://judgekappa.netlify.app)
-- [Changelog](packages/cli/CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+- [Changelog](https://github.com/aymanxdev/judgekappa/blob/main/packages/cli/CHANGELOG.md) · [Contributing](https://github.com/aymanxdev/judgekappa/blob/main/CONTRIBUTING.md) · [Security](https://github.com/aymanxdev/judgekappa/blob/main/SECURITY.md) · [Code of conduct](https://github.com/aymanxdev/judgekappa/blob/main/CODE_OF_CONDUCT.md)
 - MIT licensed. No telemetry, no accounts, no cookies.

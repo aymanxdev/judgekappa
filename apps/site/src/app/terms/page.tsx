@@ -65,7 +65,7 @@ export default function Terms() {
         <a href={links.issues}>the issue tracker</a>.
       </p>
       <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
-        © {site.year} judgekappa contributors.
+        © {site.year} {site.author.name}.
       </p>
     </LegalPage>
   );

@@ -149,8 +149,12 @@
   font-size: 12.5px;
   color: var(--ink-faint);
 }
-.made {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.copy a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.copy a:hover {
+  color: var(--accent);
 }
