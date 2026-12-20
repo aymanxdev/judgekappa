@@ -1,5 +1,12 @@
 # judgekappa
 
+## 0.1.2
+
+### Patch Changes
+
+- The terminal report wraps the `unparsed` line onto several lines instead of running past 80 columns when many judges have unreadable replies. ([#5](https://github.com/aymanxdev/judgekappa/pull/5))
+- The README shows a real run over NVIDIA's HelpSteer2 instead of placeholder images. ([#4](https://github.com/aymanxdev/judgekappa/pull/4))
+
 ## 0.1.1
 
 ### Fixed
