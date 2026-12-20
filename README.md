@@ -10,7 +10,7 @@ Cohen's kappa, Krippendorff's alpha, per category agreement, judge versus judge
 agreement, bootstrap confidence intervals, and a side by side of every case
 where the judge and the human differ.
 
-![judgekappa: your best judge is not the obvious one](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/hero.png)
+![judgekappa running four judges over 200 human-labelled responses from NVIDIA's HelpSteer2](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/judgekappa-terminal.gif)
 
 Every eval tool assumes the judge is right. judgekappa sits next to Promptfoo,
 DeepEval and your own harness and grades the grader.
@@ -45,7 +45,11 @@ and `judgekappa init` writes a 24 item example you can run as is.
 For real human labels, [`examples/helpsteer2`](examples/helpsteer2) runs three
 Claude judges over 200 responses scored by NVIDIA's HelpSteer2 annotators.
 
-![terminal report](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/terminal.png)
+![The agreement table from that run: every judge scores between 0.27 and 0.35 kappa, against a human ceiling of 0.41](https://raw.githubusercontent.com/aymanxdev/judgekappa/main/docs/assets/judgekappa-terminal.png)
+
+A real run over 200 responses from NVIDIA's HelpSteer2. Every judge lands in
+the poor band, but so do the humans: five raters only agree with each other at
+0.41, so the best judge (0.35) is close to the realistic best on this data.
 
 ## Why kappa and not accuracy
 
