@@ -26,6 +26,35 @@ function clip(s: string, width: number): string {
   return oneLine.length <= width ? oneLine : `${oneLine.slice(0, Math.max(0, width - 1))}…`;
 }
 
+/**
+ * Lays out entries after a label, starting a new line (indented under the first
+ * entry) before an entry would pass WIDTH. An entry is never split across lines.
+ */
+export function packEntriesIntoLines(
+  entries: ReadonlyArray<string>,
+  label: string,
+  separator: string,
+): string[] {
+  const continuationIndent = ' '.repeat(label.length);
+  const lines: string[] = [];
+  let currentLine = label;
+  let currentLineHasEntry = false;
+  for (const entry of entries) {
+    const candidate = currentLineHasEntry
+      ? `${currentLine}${separator}${entry}`
+      : `${currentLine}${entry}`;
+    if (candidate.length > WIDTH && currentLineHasEntry) {
+      lines.push(currentLine);
+      currentLine = `${continuationIndent}${entry}`;
+    } else {
+      currentLine = candidate;
+    }
+    currentLineHasEntry = true;
+  }
+  lines.push(currentLine);
+  return lines;
+}
+
 /** Hard wrap at `width` with a hanging indent, keeping one left edge for the eye. */
 export function wrapText(
   text: string,
@@ -129,11 +158,10 @@ export function renderTerminal(report: Report, options: TerminalOptions = {}): s
   line(p.dim('accuracy is shown for reference only. it ignores chance agreement.'));
   const failures = report.judges.filter((j) => j.parseFailures > 0);
   if (failures.length > 0) {
-    line(
-      p.dim(
-        `unparsed  ${failures.map((j) => `${clip(j.name, 30)} ${j.parseFailures}`).join('   ')}`,
-      ),
-    );
+    const unparsedEntries = failures.map((j) => `${clip(j.name, 30)} ${j.parseFailures}`);
+    for (const unparsedLine of packEntriesIntoLines(unparsedEntries, 'unparsed  ', '   ')) {
+      line(p.dim(unparsedLine));
+    }
   }
   if (report.humanTies > 0) {
     line(p.dim(`human ties  ${report.humanTies} items excluded (raters split evenly)`));
