@@ -53,14 +53,19 @@ The published package bundles core and report, so users install one thing.
 ## Changes and releases
 
 This repository uses [changesets](https://github.com/changesets/changesets).
-For any user visible change run `pnpm changeset`, pick a bump, and write a
-line for the changelog. To release, a maintainer runs `pnpm version-packages`
-on a branch and opens a version PR; merging it lets the release workflow stage
-the new version on npm, where a maintainer approves it with 2FA before it goes
-public.
+For any user visible change run `pnpm changeset`, pick a bump, and write one
+line in Conventional Commits style, such as `fix: wrap the unparsed line (#5)`.
+The changelog adds an emoji per type; see `.changeset/README.md` for the list.
+To release, a maintainer runs `pnpm version-packages` on a branch and opens a
+version PR; merging it lets the release workflow stage the new version on npm,
+where a maintainer approves it with 2FA before it goes public, and drafts the
+GitHub release notes from the changelog.
 
 ## Commit and PR hygiene
 
+- PR titles follow [Conventional Commits](https://www.conventionalcommits.org),
+  for example `fix: wrap the unparsed line` or `docs(readme): add badges`. PRs
+  are squash merged, so the title becomes the commit on main. CI checks it.
 - One topic per PR. Refactors separate from behaviour changes.
 - Describe what changed and why; link the issue if there is one.
 - Never include secrets, personal data or real customer content in tests,

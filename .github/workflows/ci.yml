@@ -42,6 +42,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: node .github/scripts/check-changesets.mjs
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test

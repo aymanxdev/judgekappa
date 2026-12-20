@@ -5,10 +5,11 @@
   "description": "judgekappa landing page and docs (static export).",
   "license": "MIT",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "demo-data": "node scripts/write-demo-data.mjs",
+    "dev": "pnpm demo-data && next dev",
+    "build": "pnpm demo-data && next build",
     "start": "pnpm dlx serve out",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm demo-data && tsc --noEmit",
     "test": "echo 'no unit tests for the site'"
   },
   "dependencies": {

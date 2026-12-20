@@ -208,6 +208,8 @@
 }
 .scroll {
   overflow-x: auto;
+  max-height: 560px;
+  overflow-y: auto;
   border-top: 1px solid var(--border);
 }
 .scroll > div {

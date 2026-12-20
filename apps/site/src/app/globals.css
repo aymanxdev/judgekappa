@@ -202,6 +202,16 @@ kbd {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+/* Fades content up as it scrolls into view. Browsers without scroll timelines
+   simply show it, so nothing depends on this. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: jc-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 18%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

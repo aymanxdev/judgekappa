@@ -1,3 +1,4 @@
+import type { TerminalLine, TerminalTone } from '@/lib/demo-data';
 import type { ReactNode } from 'react';
 import styles from './blocks.module.css';
 
@@ -28,6 +29,55 @@ export const T = {
   hb: ({ children }: { children: ReactNode }) => <span className={styles.hb}>{children}</span>,
   cursor: () => <span className={styles.cursor}> </span>,
 };
+
+const CLASS_FOR_TERMINAL_TONE: Record<TerminalTone, string | undefined> = {
+  plain: undefined,
+  bright: styles.hb,
+  dim: styles.d,
+  rule: styles.r,
+  accent: styles.a,
+  good: styles.g,
+  warn: styles.w,
+  bad: styles.b,
+};
+
+/**
+ * Real CLI output, one L per line. With firstLineDelay set, the lines appear
+ * one after another for the typed-in effect.
+ */
+export function TerminalLines({
+  lines,
+  firstLineDelay,
+  secondsBetweenLines = 0.06,
+}: {
+  lines: TerminalLine[];
+  firstLineDelay?: number;
+  secondsBetweenLines?: number;
+}) {
+  return lines.map((line, lineIndex) => {
+    const lineText = line.map((segment) => segment.text).join('');
+    return (
+      <L
+        // Lines repeat (blank lines, rules), so the position is part of the key.
+        key={`${lineIndex}-${lineText}`}
+        delay={
+          firstLineDelay === undefined
+            ? undefined
+            : firstLineDelay + lineIndex * secondsBetweenLines
+        }
+      >
+        {line.map((segment, segmentIndex) => (
+          <span
+            className={CLASS_FOR_TERMINAL_TONE[segment.tone]}
+            key={`${segmentIndex}-${segment.text}`}
+          >
+            {segment.text}
+          </span>
+        ))}
+      </L>
+    );
+  });
+}
 
 /** Dark code block for config and shell snippets. */
 export function Code({ children }: { children: ReactNode }) {

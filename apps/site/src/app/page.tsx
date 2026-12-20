@@ -1,8 +1,18 @@
-import { L, T } from '@/components/code';
+import { L, T, TerminalLines } from '@/components/code';
+import { HeroSpotlight } from '@/components/home/hero-spotlight';
+import { KappaCard } from '@/components/home/kappa-card';
+import { LazyJudge } from '@/components/home/lazy-judge';
 import { InstallBlock } from '@/components/install-block';
-import { KappaCard } from '@/components/kappa-card';
 import { Terminal } from '@/components/terminal';
 import { LinkButton } from '@/components/ui/button';
+import {
+  agreementTableLines,
+  bestJudge,
+  formatAsPercent,
+  fullReportLines,
+  humanCeiling,
+  weakestCategory,
+} from '@/lib/demo-data';
 import { site } from '@/lib/site';
 import Link from 'next/link';
 import styles from './home.module.css';
@@ -12,6 +22,7 @@ export default function Home() {
     <main>
       <div className={styles.hero}>
         <div className={styles.grid} />
+        <HeroSpotlight />
         <div className={styles.glow} />
         <div className={styles.edge} />
         <div className={styles.fade} />
@@ -45,59 +56,15 @@ export default function Home() {
         </div>
 
         <div className={styles.termWrap}>
-          <Terminal title="zsh · 80 columns, nothing wraps" animated>
+          <Terminal title="zsh · no API key needed" animated>
             <L delay={0.4}>
-              <T.g>$</T.g> judgekappa run --items labels.csv --judges judges.yaml
+              <T.g>$</T.g> judgekappa demo
             </L>
-            <L delay={0.55}>
-              <T.d>reading 480 labelled items · 3 classes · 4 judges · 1920 calls</T.d>
-            </L>
-            <L delay={0.6} />
-            <L delay={0.7}>
-              {'judge                         kappa      95% ci  alpha    acc     n  band'}
-            </L>
-            <L delay={0.78}>
-              <T.r>
-                {'──────────────────────────  ─────  ──────────  ─────  ─────  ────  ────────'}
-              </T.r>
-            </L>
-            <L delay={0.86}>
-              <T.h>{'haiku-4.5 · rubric-v3       '}</T.h>
-              <T.g>{'  0.856'}</T.g>
-              {'   0.81-0.90  0.871  0.910   480  '}
-              <T.g>strong</T.g>
-            </L>
-            <L delay={0.94}>
-              <T.h>{'gpt-5-mini · rubric-v3      '}</T.h>
-              {'  0.741   0.69-0.79  0.768  0.884   480  moderate'}
-            </L>
-            <L delay={1.02}>
-              <T.h>{'gpt-5-mini · zero-shot      '}</T.h>
-              <T.w>{'  0.523'}</T.w>
-              {'   0.46-0.58  0.551  0.792   480  '}
-              <T.w>weak</T.w>
-            </L>
-            <L delay={1.1}>
-              <T.h>{'regex-baseline              '}</T.h>
-              <T.b>{'  0.214'}</T.b>
-              {'   0.15-0.28  0.240  0.667   480  '}
-              <T.b>poor</T.b>
-            </L>
-            <L delay={1.18}>
-              <T.d>
-                {'human ceiling (2 raters)      0.902           -  0.910      -   480  ceiling'}
-              </T.d>
-            </L>
-            <L delay={1.2} />
-            <L delay={1.3}>
-              <T.w>warn</T.w>
-              {'  gpt-5-mini · zero-shot is below the 0.60 gate in judges.yaml'}
-            </L>
-            <L delay={1.4}>
-              <T.g>ok</T.g>
-              {'    wrote out/report.html  out/agreement.json  out/matrix.csv'}
-            </L>
-            <L delay={1.5}>
+            <TerminalLines lines={fullReportLines.slice(0, 1)} firstLineDelay={0.6} />
+            <L delay={0.66} />
+            <TerminalLines lines={agreementTableLines} firstLineDelay={0.72} />
+            <L delay={1.1} />
+            <L delay={1.15}>
               <T.g>$</T.g> <T.cursor />
             </L>
           </Terminal>
@@ -108,41 +75,45 @@ export default function Home() {
       </div>
 
       <section className={styles.section}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="reveal" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 className={styles.h2}>Accuracy flatters a judge</h2>
           <p className={styles.sectionLede}>
             If 80 per cent of your items pass, a judge that always says pass is 80 per cent accurate
             and worth nothing. judgekappa reports what is left once guessing is paid for.
           </p>
         </div>
+        <LazyJudge />
         <div className={styles.cards}>
-          <div className={styles.card}>
-            <div className={styles.figure}>37.8%</div>
+          <div className={`${styles.card} reveal`}>
+            <div className={styles.figure}>{formatAsPercent(bestJudge.chance)}</div>
             <h3>Corrects for the prior</h3>
             <p>
-              Chance alone earns 37.8 per cent on this run. Every figure judgekappa prints is net of
-              that.
+              In the demo, chance alone earns {formatAsPercent(bestJudge.chance)}. Every figure
+              judgekappa prints is net of that.
             </p>
           </div>
-          <div className={styles.card}>
-            <div className={styles.figure}>0.910</div>
+          <div className={`${styles.card} reveal`}>
+            <div className={styles.figure}>{humanCeiling.alpha.toFixed(3)}</div>
             <h3>Measures against people</h3>
             <p>
               Your annotators disagree too. Their alpha is printed as the ceiling, so you stop
               chasing 1.00.
             </p>
           </div>
-          <div className={styles.card}>
-            <div className={styles.figure}>0.41</div>
+          <div className={`${styles.card} reveal`}>
+            <div className={styles.figure}>{weakestCategory.kappa.toFixed(2)}</div>
             <h3>Splits by category</h3>
-            <p>A strong headline usually hides one weak slice. On this run it is tone, at 0.41.</p>
+            <p>
+              A strong headline usually hides one weak slice. In the demo it is{' '}
+              {weakestCategory.name}, at {weakestCategory.kappa.toFixed(2)}.
+            </p>
           </div>
         </div>
       </section>
 
       <section className={styles.section} style={{ paddingTop: 80, gap: 24 }}>
-        <h2 className={styles.h2}>Three steps, then a number</h2>
-        <div className={styles.steps}>
+        <h2 className={`${styles.h2} reveal`}>Three steps, then a number</h2>
+        <div className={`${styles.steps} reveal`}>
           <div className={styles.step}>
             <span className="kicker">step 01</span>
             <h3>Bring your labels</h3>
@@ -174,7 +145,7 @@ export default function Home() {
       </section>
 
       <section className={styles.cta}>
-        <div className={styles.ctaInner}>
+        <div className={`${styles.ctaInner} reveal`}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
             <h2>Calibrate before you trust the score</h2>
             <p>
