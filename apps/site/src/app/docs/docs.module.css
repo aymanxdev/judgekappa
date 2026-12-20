@@ -30,11 +30,32 @@
   color: var(--ink-faint);
 }
 .group a {
+  position: relative;
   color: var(--ink);
+  transition: color 160ms ease;
 }
 .group a:hover {
   color: var(--accent);
   text-decoration: none;
+}
+.group a[aria-current="location"] {
+  color: var(--accent);
+  font-weight: 500;
+}
+.group a::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 3px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 200ms ease;
+}
+.group a[aria-current="location"]::before {
+  transform: translateY(-50%) scaleY(1);
 }
 .main {
   flex: 1 1 560px;

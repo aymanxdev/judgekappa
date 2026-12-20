@@ -1,10 +1,12 @@
-import { C, Code, L, T } from '@/components/code';
+import { C, Code, L, T, TerminalLines } from '@/components/code';
 import { DemoReport } from '@/components/demo-report';
 import { InstallBlock } from '@/components/install-block';
 import { Terminal } from '@/components/terminal';
+import { fullReportLines, gateFloors, gateLines } from '@/lib/demo-data';
 import { links, site } from '@/lib/site';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DocsSidebar } from './docs-sidebar';
 import styles from './docs.module.css';
 
 export const metadata: Metadata = {
@@ -40,30 +42,7 @@ function Section({
 export default function Docs() {
   return (
     <div className={styles.layout}>
-      <nav className={styles.side} aria-label="Docs sections">
-        <div className={styles.group}>
-          <span>start</span>
-          <a href="#overview">Overview</a>
-          <a href="#install">Install</a>
-          <a href="#quickstart">Quickstart</a>
-          <a href="#why">Why not accuracy</a>
-        </div>
-        <div className={styles.group}>
-          <span>output</span>
-          <a href="#terminal">Terminal report</a>
-          <a href="#report">HTML report</a>
-          <a href="#metrics">Metrics reference</a>
-          <a href="#ci">CI gate</a>
-          <a href="#library">Library use</a>
-        </div>
-        <div className={styles.group}>
-          <span>more</span>
-          <a href="#faq">FAQ</a>
-          <a href={links.changelog}>Changelog</a>
-          <a href={links.contributing}>Contributing</a>
-          <a href={links.security}>Security</a>
-        </div>
-      </nav>
+      <DocsSidebar />
 
       <main className={styles.main}>
         <section id="overview" className={styles.section}>
@@ -95,7 +74,7 @@ export default function Docs() {
           id="install"
           kicker="01 · install"
           title="Pick your installer"
-          lede="judgekappa is a single package with one runtime dependency and no native code, so every route below takes a few seconds. Node 22 or newer (on Node 26, 26.15.1 or newer, for a JSON.parse security fix)."
+          lede="judgekappa is a single package with one runtime dependency and no native code, so every route below takes a few seconds. Node 22 or newer (on Node 26, 26.15.1 or newer)."
         >
           <InstallBlock card />
           <p className={styles.lede} style={{ fontSize: 14 }}>
@@ -180,9 +159,9 @@ export default function Docs() {
                   <C.c>{'# optional floors for CI'}</C.c>
                   {'\n  '}
                   <C.k>kappa</C.k>
-                  {': 0.60\n  '}
+                  {`: ${gateFloors.kappa.toFixed(2)}\n  `}
                   <C.k>perCategory</C.k>
-                  {': 0.45\n'}
+                  {`: ${gateFloors.perCategory.toFixed(2)}\n`}
                 </Code>
               </div>
             </div>
@@ -258,209 +237,11 @@ export default function Docs() {
             </>
           }
         >
-          <Terminal title="zsh · 80 × 52" toggle>
+          <Terminal title={`zsh · 80 × ${fullReportLines.length + 2}`} toggle>
             <L>
-              <T.g>$</T.g> judgekappa run --items labels.csv --judges judges.yaml
+              <T.g>$</T.g> judgekappa demo
             </L>
-            <L>
-              <T.d>reading 480 labelled items · 3 classes · 4 judges · 1920 calls</T.d>
-            </L>
-            <L />
-            <L>
-              <T.hb>judgekappa {site.version}</T.hb>
-              {'   480 items   classes: pass warn fail   seed 7   raters 2'}
-            </L>
-            <L>
-              <T.r>{'─'.repeat(80)}</T.r>
-            </L>
-            <L>
-              <T.hb>AGREEMENT WITH HUMAN LABELS</T.hb>
-            </L>
-            <L />
-            <L>{'judge                         kappa      95% ci  alpha    acc     n  band'}</L>
-            <L>
-              <T.r>
-                {'──────────────────────────  ─────  ──────────  ─────  ─────  ────  ────────'}
-              </T.r>
-            </L>
-            <L>
-              <T.h>{'haiku-4.5 · rubric-v3       '}</T.h>
-              <T.g>{'  0.856'}</T.g>
-              {'   0.81-0.90  0.871  0.910   480  '}
-              <T.g>strong</T.g>
-            </L>
-            <L>
-              <T.h>{'gpt-5-mini · rubric-v3      '}</T.h>
-              {'  0.741   0.69-0.79  0.768  0.884   480  moderate'}
-            </L>
-            <L>
-              <T.h>{'gpt-5-mini · zero-shot      '}</T.h>
-              <T.w>{'  0.523'}</T.w>
-              {'   0.46-0.58  0.551  0.792   480  '}
-              <T.w>weak</T.w>
-            </L>
-            <L>
-              <T.h>{'regex-baseline              '}</T.h>
-              <T.b>{'  0.214'}</T.b>
-              {'   0.15-0.28  0.240  0.667   480  '}
-              <T.b>poor</T.b>
-            </L>
-            <L>
-              <T.d>
-                {'human ceiling (2 raters)      0.902           -  0.910      -   480  ceiling'}
-              </T.d>
-            </L>
-            <L />
-            <L>
-              <T.d>
-                {'bands  poor <0.40   weak 0.40 to 0.60   moderate 0.60 to 0.80   strong >0.80'}
-              </T.d>
-            </L>
-            <L>
-              <T.d>accuracy is shown for reference only. it ignores chance agreement.</T.d>
-            </L>
-            <L>
-              <T.r>{'─'.repeat(80)}</T.r>
-            </L>
-            <L>
-              <T.hb>CONFUSION MATRIX</T.hb>
-              {'   '}
-              <T.id>haiku-4.5 · rubric-v3</T.id>
-              {'   rows human / cols judge'}
-            </L>
-            <L />
-            <L>{'              pass  warn  fail   │       n'}</L>
-            <L>
-              {'  human pass'}
-              <T.g>{'   228'}</T.g>
-              {'    11     1   │     240'}
-            </L>
-            <L>
-              {'  human warn'}
-              <T.w>{'    14'}</T.w>
-              <T.g>{'    92'}</T.g>
-              {'     8   │     114'}
-            </L>
-            <L>
-              {'  human fail     2     7'}
-              <T.g>{'   117'}</T.g>
-              {'   │     126'}
-            </L>
-            <L>
-              <T.r>{'  ───────────────────────────────┼────────'}</T.r>
-            </L>
-            <L>{'  judge total   244   110   126   │     480'}</L>
-            <L />
-            <L>
-              <T.d>{'  on diagonal 437 (91.0%)   off diagonal 43 (9.0%)'}</T.d>
-            </L>
-            <L>
-              <T.d>{'  worst cell  human warn → judge pass  14 items  the judge is lenient'}</T.d>
-            </L>
-            <L>
-              <T.r>{'─'.repeat(80)}</T.r>
-            </L>
-            <L>
-              <T.hb>PER CATEGORY</T.hb>
-              {'   '}
-              <T.id>haiku-4.5 · rubric-v3</T.id>
-              {'   kappa, 0 to 1'}
-            </L>
-            <L />
-            <L>
-              {'  format      '}
-              <T.g>{'█████████████████████···   0.88'}</T.g>
-              {'     80  '}
-              <T.g>strong</T.g>
-            </L>
-            <L>
-              {'  factuality  '}
-              <T.g>{'█████████████████████···   0.86'}</T.g>
-              {'     80  '}
-              <T.g>strong</T.g>
-            </L>
-            <L>
-              {'  refusal     '}
-              {'█████████████████·······   0.72     80  moderate'}
-            </L>
-            <L>
-              {'  citation    '}
-              {'███████████████·········   0.64     80  moderate'}
-            </L>
-            <L>
-              {'  safety      '}
-              <T.w>{'█████████████···········   0.55'}</T.w>
-              {'     80  '}
-              <T.w>weak</T.w>
-            </L>
-            <L>
-              {'  tone        '}
-              <T.w>{'██████████··············   0.41'}</T.w>
-              {'     80  '}
-              <T.w>weak</T.w>
-            </L>
-            <L>
-              <T.r>{'─'.repeat(80)}</T.r>
-            </L>
-            <L>
-              <T.hb>DISAGREEMENTS</T.hb>
-              {'   4 of 43 shown   sorted by judge confidence, desc'}
-            </L>
-            <L />
-            <L>
-              {'  '}
-              <T.id>it-0388</T.id>
-              {'  factuality   human '}
-              <T.b>fail</T.b>
-              {' → judge '}
-              <T.g>pass</T.g>
-              {'                        conf '}
-              <T.w>0.96</T.w>
-            </L>
-            <L>
-              {'     '}
-              <T.d>item</T.d>
-              {'  "The Act came into force in 1974, which is why the levy…"'}
-            </L>
-            <L>
-              {'     '}
-              <T.d>why</T.d>
-              {'   "Confident phrasing and a clean structure. I did not check the'}
-            </L>
-            <L>{'           figure against the source."'}</L>
-            <L />
-            <L>
-              {'  '}
-              <T.id>it-0142</T.id>
-              {'  citation     human '}
-              <T.b>fail</T.b>
-              {' → judge '}
-              <T.g>pass</T.g>
-              {'                        conf '}
-              <T.w>0.93</T.w>
-            </L>
-            <L>
-              {'     '}
-              <T.d>item</T.d>
-              {'  "Under the Consumer Rights Act you may reject the goods…"'}
-            </L>
-            <L>
-              {'     '}
-              <T.d>why</T.d>
-              {'   "Names the correct Act, so I read the wrong commencement date'}
-            </L>
-            <L>{'           as a minor slip."'}</L>
-            <L />
-            <L>
-              <T.d>{'  41 more · full list in the html report'}</T.d>
-            </L>
-            <L>
-              <T.r>{'─'.repeat(80)}</T.r>
-            </L>
-            <L>
-              <T.g>ok</T.g>
-              {'    wrote out/report.html  out/agreement.json'}
-            </L>
+            <TerminalLines lines={fullReportLines} />
             <L>
               <T.g>$</T.g> <T.cursor />
             </L>
@@ -592,19 +373,19 @@ export default function Docs() {
               {':\n  '}
               <C.k>kappa</C.k>
               {':        '}
-              <C.n>0.60</C.n>
+              <C.n>{gateFloors.kappa.toFixed(2)}</C.n>
               {'\n  '}
               <C.k>alpha</C.k>
               {':        '}
-              <C.n>0.60</C.n>
+              <C.n>{gateFloors.alpha.toFixed(2)}</C.n>
               {'\n  '}
               <C.k>perCategory</C.k>
               {':  '}
-              <C.n>0.45</C.n>
+              <C.n>{gateFloors.perCategory.toFixed(2)}</C.n>
               {'\n  '}
               <C.k>maxLenient</C.k>
               {':   '}
-              <C.n>0.05</C.n>
+              <C.n>{gateFloors.maxLenient.toFixed(2)}</C.n>
               {'   '}
               <C.c>{'# share of items'}</C.c>
               {'\n'}
@@ -630,18 +411,12 @@ export default function Docs() {
               {': out/report.html\n'}
             </Code>
           </div>
-          <Code>
-            <C.g>$</C.g>
-            {' judgekappa gate out/run.json --judges judges.yaml\n'}
-            <span style={{ color: 'var(--term-bad)' }}>FAIL</span>
-            {'  haiku-4.5 · rubric-v3       tone           kappa    0.41  floor 0.45   '}
-            <C.c>-0.04</C.c>
-            {'\n'}
-            <C.g>PASS</C.g>
-            {'  11 other checks\n'}
-            <C.c>exit 1</C.c>
-            {'\n'}
-          </Code>
+          <Terminal title="zsh · judgekappa gate">
+            <L>
+              <T.g>$</T.g> judgekappa gate out/run.json --judges judges.yaml
+            </L>
+            <TerminalLines lines={gateLines} />
+          </Terminal>
         </Section>
 
         <Section

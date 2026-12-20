@@ -1,5 +1,9 @@
 # judgekappa
 
+[![npm](https://img.shields.io/npm/v/judgekappa)](https://www.npmjs.com/package/judgekappa)
+[![CI](https://github.com/aymanxdev/judgekappa/actions/workflows/ci.yml/badge.svg)](https://github.com/aymanxdev/judgekappa/actions/workflows/ci.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 ```sh
 pnpm add -D judgekappa      # or: npm install -D judgekappa
 ```

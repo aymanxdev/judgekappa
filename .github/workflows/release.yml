@@ -35,6 +35,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      staged: ${{ steps.check.outputs.stage }}
+      version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,4 +95,30 @@ jobs:
             echo
             echo "It is not public yet. Approve it on npmjs.com (judgekappa > Staged Packages)"
             echo "with your passkey, or reject it if anything looks wrong."
+            echo
+            echo "A draft GitHub release with the changelog notes is waiting under Releases."
+            echo "Publish it once the version is live on npm."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # A separate job, so the job holding the npm publishing identity never gets
+  # write access to the repository. The release stays a draft until a
+  # maintainer publishes it, which creates the tag, after approving on npm.
+  github-release:
+    name: Draft GitHub release
+    needs: stage
+    if: needs.stage.outputs.staged == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Draft the release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.stage.outputs.version }}
+        run: |
+          node .github/scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
+            --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

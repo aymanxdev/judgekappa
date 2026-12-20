@@ -1,3 +1,5 @@
+import { cliVersion } from './demo-data';
+
 /** One place for every fact the site repeats. */
 export const site = {
   name: 'judgekappa',
@@ -6,7 +8,7 @@ export const site = {
     'judgekappa measures how far your LLM judge agrees with your human labels: Cohen’s kappa, Krippendorff’s alpha, a confusion matrix and the disagreements worth reading.',
   url: 'https://judgekappa.netlify.app',
   packageName: 'judgekappa',
-  version: '0.1.0',
+  version: cliVersion,
   repo: 'https://github.com/aymanxdev/judgekappa',
   npm: 'https://www.npmjs.com/package/judgekappa',
   author: { name: 'Ayman', url: 'https://github.com/aymanxdev' },

@@ -41,6 +41,7 @@
       "**/node_modules/**",
       "**/.next/**",
       "**/out/**",
+      "**/generated/**",
       "**/__snapshots__/**",
       "**/coverage/**",
       "**/next-env.d.ts",

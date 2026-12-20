@@ -1,12 +1,39 @@
 'use client';
 
-import { LABEL_COLOUR, categories, colourForKappaBand, disagreements } from '@/lib/demo-data';
+import {
+  LABEL_COLOUR,
+  bestJudge,
+  categories,
+  colourForKappaBand,
+  demoReport,
+  disagreements,
+  formatAsPercent,
+  humanCeiling,
+  weakestCategory,
+} from '@/lib/demo-data';
 import { useMemo, useState } from 'react';
 import { Button } from 'react-aria-components';
 import styles from './demo-report.module.css';
 import { Chip, SearchField, Select } from './ui/fields';
 
-const LABELS = ['pass', 'warn', 'fail'];
+const LABELS = demoReport.labels;
+const { matrix, worstCell } = bestJudge;
+const RUN_TIME = `${demoReport.createdAt.slice(0, 10)} ${demoReport.createdAt.slice(11, 16)} UTC`;
+
+/** Labels run from best to worst, so a judge label further along than the human's is harsher. */
+const worstCellDirection =
+  LABELS.indexOf(worstCell.col) > LABELS.indexOf(worstCell.row) ? 'harsh' : 'lenient';
+
+/** Shade each matrix cell by how many items it holds, with the diagonal always strongest. */
+function toneForMatrixCell(rowIndex: number, columnIndex: number, count: number): Tone {
+  if (rowIndex === columnIndex) {
+    return 'd';
+  }
+  if (count === worstCell.count) {
+    return 'm';
+  }
+  return count === 0 ? 'f' : 'l';
+}
 
 /** A confident wrong verdict is the most worrying, so it gets the strongest colour. */
 function colourForJudgeConfidence(judgeConfidence: number): string {
@@ -58,32 +85,43 @@ export function DemoReport() {
       </div>
       <div className={styles.body}>
         <div>
-          <h3 className={styles.title}>haiku-4.5 · rubric-v3 against 480 human labels</h3>
-          <span className={styles.sub}>run 2026-09-11 09:14 UTC · seed 7 · 2 raters per item</span>
+          <h3 className={styles.title}>
+            {bestJudge.name} against {demoReport.items} human labels
+          </h3>
+          <span className={styles.sub}>
+            run {RUN_TIME} · seed {bestJudge.kappaCI.seed} · {demoReport.raters} raters per item
+          </span>
         </div>
 
         <div className={styles.tiles}>
           <div className={styles.tile}>
             <div className={styles.k}>cohen&apos;s kappa</div>
-            <div className={styles.v} style={{ color: 'var(--strong)' }}>
-              0.856
+            <div className={styles.v} style={{ color: colourForKappaBand(bestJudge.kappa) }}>
+              {bestJudge.kappa.toFixed(3)}
             </div>
-            <div className={styles.s}>strong · CI 0.81 to 0.90</div>
+            <div className={styles.s}>
+              {bestJudge.band} · CI {bestJudge.kappaCI.low.toFixed(2)} to{' '}
+              {bestJudge.kappaCI.high.toFixed(2)}
+            </div>
           </div>
           <div className={styles.tile}>
             <div className={styles.k}>krippendorff&apos;s alpha</div>
-            <div className={styles.v}>0.871</div>
-            <div className={styles.s}>ordinal · ceiling 0.910</div>
+            <div className={styles.v}>{bestJudge.alpha.toFixed(3)}</div>
+            <div className={styles.s}>
+              {demoReport.labelType} · ceiling {humanCeiling.alpha.toFixed(3)}
+            </div>
           </div>
           <div className={styles.tile}>
             <div className={styles.k}>raw accuracy</div>
-            <div className={styles.v}>91.0%</div>
-            <div className={styles.s}>chance alone 37.8%</div>
+            <div className={styles.v}>{formatAsPercent(bestJudge.accuracy)}</div>
+            <div className={styles.s}>chance alone {formatAsPercent(bestJudge.chance)}</div>
           </div>
           <div className={styles.tile}>
             <div className={styles.k}>disagreements</div>
-            <div className={styles.v}>43</div>
-            <div className={styles.s}>28 lenient · 15 harsh</div>
+            <div className={styles.v}>{disagreements.length}</div>
+            <div className={styles.s}>
+              {bestJudge.lenient} lenient · {bestJudge.harsh} harsh
+            </div>
           </div>
         </div>
 
@@ -93,7 +131,10 @@ export function DemoReport() {
               <h4>Agreement per category</h4>
               <span className={styles.sub}>kappa · 0 to 1</span>
             </div>
-            <p>The headline hides a wide spread. Tone is the slice to fix first.</p>
+            <p>
+              The headline hides a wide spread. The {weakestCategory.name} slice is the one to fix
+              first.
+            </p>
             <div className={styles.cats}>
               {categories.map((c) => (
                 <div className={styles.cat} key={c.name}>
@@ -144,52 +185,40 @@ export function DemoReport() {
               <span className={styles.mh} style={{ textAlign: 'right' }}>
                 n
               </span>
-              <Row
-                label="pass"
-                cells={[
-                  [228, 'd'],
-                  [11, 'l'],
-                  [1, 'f'],
-                ]}
-                total={240}
-              />
-              <Row
-                label="warn"
-                cells={[
-                  [14, 'm'],
-                  [92, 'd'],
-                  [8, 'l'],
-                ]}
-                total={114}
-              />
-              <Row
-                label="fail"
-                cells={[
-                  [2, 'f'],
-                  [7, 'l'],
-                  [117, 'd'],
-                ]}
-                total={126}
-              />
+              {matrix.counts.map((rowCounts, rowIndex) => {
+                const rowLabel = LABELS[rowIndex] ?? '';
+                return (
+                  <Row
+                    key={rowLabel}
+                    label={rowLabel}
+                    cells={rowCounts.map((count, columnIndex) => [
+                      count,
+                      toneForMatrixCell(rowIndex, columnIndex, count),
+                    ])}
+                    total={matrix.rowTotals[rowIndex] ?? 0}
+                  />
+                );
+              })}
               <span className={styles.mh} style={{ textAlign: 'left' }}>
                 judge
               </span>
-              <span className={styles.mt} style={{ textAlign: 'center' }}>
-                244
-              </span>
-              <span className={styles.mt} style={{ textAlign: 'center' }}>
-                110
-              </span>
-              <span className={styles.mt} style={{ textAlign: 'center' }}>
-                126
-              </span>
+              {matrix.colTotals.map((columnTotal, columnIndex) => (
+                <span
+                  className={styles.mt}
+                  style={{ textAlign: 'center' }}
+                  key={LABELS[columnIndex] ?? columnIndex}
+                >
+                  {columnTotal}
+                </span>
+              ))}
               <span className={styles.mt} style={{ color: 'var(--ink-strong)', fontWeight: 500 }}>
-                480
+                {matrix.n}
               </span>
             </div>
             <p className={styles.note}>
-              Heaviest off diagonal cell: human <span className="mono">warn</span> read as judge{' '}
-              <span className="mono">pass</span>, 14 items. Lenient rather than noisy.
+              Heaviest off diagonal cell: human <span className="mono">{worstCell.row}</span> read
+              as judge <span className="mono">{worstCell.col}</span>, {worstCell.count} items.{' '}
+              {worstCellDirection === 'harsh' ? 'Harsh' : 'Lenient'} rather than noisy.
             </p>
           </div>
         </div>
@@ -198,7 +227,9 @@ export function DemoReport() {
           <div className={styles.tableHead}>
             <div className={styles.panelHead}>
               <h4 style={{ fontSize: 16 }}>Disagreements</h4>
-              <span className={styles.sub}>{rows.length} of 43 · by confidence</span>
+              <span className={styles.sub}>
+                {rows.length} of {disagreements.length} · by confidence
+              </span>
             </div>
             <p
               style={{
@@ -269,8 +300,13 @@ export function DemoReport() {
                     {d.reason}
                     <span className={styles.item}>{d.item}</span>
                   </span>
-                  <span className={styles.conf} style={{ color: colourForJudgeConfidence(d.conf) }}>
-                    {d.conf.toFixed(2)}
+                  <span
+                    className={styles.conf}
+                    style={{
+                      color: d.conf === null ? undefined : colourForJudgeConfidence(d.conf),
+                    }}
+                  >
+                    {d.conf === null ? '-' : d.conf.toFixed(2)}
                   </span>
                 </div>
               ))}

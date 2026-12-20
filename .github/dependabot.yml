@@ -7,6 +7,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Conventional Commits titles, such as "build(deps): bump the all-npm group".
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       all-npm:
         patterns: ['*']
@@ -17,6 +21,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       all-actions:
         patterns: ['*']
