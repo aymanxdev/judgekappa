@@ -10,14 +10,9 @@ on:
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/dependabot.yml'
       - '.github/CODEOWNERS'
+  # Runs on every pull request, docs included: main requires these checks, so a
+  # skipped run would leave the pull request blocked.
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'examples/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/dependabot.yml'
-      - '.github/CODEOWNERS'
 
 permissions:
   contents: read
