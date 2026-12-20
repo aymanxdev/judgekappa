@@ -70,6 +70,7 @@ export default function Home() {
           </Terminal>
           <div className={styles.termLink}>
             <Link href="/docs/#terminal">see the full 80 column report →</Link>
+            <Link href="/docs/#report">try the interactive HTML report →</Link>
           </div>
         </div>
       </div>
