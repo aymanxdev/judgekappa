@@ -143,6 +143,7 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
       temperature: judge.temperature,
       maxTokens: judge.maxTokens,
       sample,
+      question: judge.question,
     });
 
     let raw = await cache.get(key);
@@ -165,6 +166,7 @@ export async function runJudges(options: RunOptions): Promise<RunResult> {
                 ...(judge.system !== undefined ? { system: judge.system } : {}),
                 ...(judge.temperature !== undefined ? { temperature: judge.temperature } : {}),
                 ...(judge.maxTokens !== undefined ? { maxTokens: judge.maxTokens } : {}),
+                ...(judge.question !== undefined ? { question: judge.question } : {}),
               });
               // An echoed key is removed before caching; the full redaction rules run on
               // what is saved, after the label is read, so they cannot change a label.
@@ -296,7 +298,11 @@ function summarise(judge: JudgeConfig): JudgeSummary {
     provider: judge.provider,
     model: judge.model,
     extract: judge.extract,
-    promptHash: createHash('sha256').update(judge.prompt).digest('hex').slice(0, 16),
+    promptHash: createHash('sha256')
+      .update(judge.prompt)
+      .update(judge.question ? JSON.stringify(judge.question) : '')
+      .digest('hex')
+      .slice(0, 16),
   };
 }
 

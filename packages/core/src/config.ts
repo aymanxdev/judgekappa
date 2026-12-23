@@ -10,12 +10,14 @@ import type {
   JudgekappaConfig,
   LabelType,
   ProviderName,
+  TypedQuestion,
 } from './types.js';
 
 const PROVIDERS: ReadonlySet<string> = new Set([
   'anthropic',
   'openai',
   'openai-compatible',
+  'systemone',
   'fake',
 ]);
 const MAX_LABELS = 32;
@@ -207,11 +209,50 @@ async function loadPrompt(
   return text;
 }
 
+/** Settings for models that write text. A systemone model does not, so they would do nothing. */
+const TEXT_MODEL_SETTINGS = ['extract', 'system', 'temperature', 'maxTokens'];
+
+/** The question a systemone judge answers, with a meaning for every label. */
+function parseQuestion(
+  judge: Record<string, unknown>,
+  where: string,
+  labels: string[],
+  labelType: LabelType,
+): TypedQuestion {
+  for (const key of TEXT_MODEL_SETTINGS) {
+    if (key in judge) {
+      fail(where, `'${key}' has no effect with the systemone provider, so remove it`);
+    }
+  }
+  const instructions = optionalString(judge, 'instructions', where);
+  if (!instructions || instructions.trim() === '') {
+    fail(where, "the systemone provider needs 'instructions', the question to answer");
+  }
+  const meanings = judge.criteria ?? {};
+  if (!isRecord(meanings)) {
+    fail(where, "'criteria' must map each label to what it means");
+  }
+  const unknown = Object.keys(meanings).filter((key) => !labels.includes(key));
+  if (unknown.length > 0) {
+    fail(where, `'criteria' has ${unknown.join(', ')}, not in labels: ${labels.join(', ')}`);
+  }
+  return {
+    type: labelType === 'ordinal' ? 'score' : 'choice',
+    instructions,
+    criteria: labels.map((label) => ({
+      label,
+      meaning: optionalString(meanings, label, `${where} criteria`) ?? label,
+    })),
+  };
+}
+
 async function parseJudge(
   value: unknown,
   index: number,
   baseDir: string,
   seen: Set<string>,
+  labels: string[],
+  labelType: LabelType,
 ): Promise<JudgeConfig> {
   const where = `judges[${index}]`;
   if (!isRecord(value)) {
@@ -243,6 +284,10 @@ async function parseJudge(
     prompt: await loadPrompt(value, w, baseDir),
     extract: parseExtract(value.extract, w),
   };
+  if (provider === 'systemone') {
+    judge.question = parseQuestion(value, w, labels, labelType);
+    judge.extract = { type: 'json', field: 'label', confidenceField: 'confidence' };
+  }
   const system = optionalString(value, 'system', w);
   if (system !== undefined) {
     judge.system = system;
@@ -334,7 +379,7 @@ export async function parseConfig(raw: unknown, baseDir: string): Promise<Judgek
   const seen = new Set<string>();
   const judges: JudgeConfig[] = [];
   for (let i = 0; i < raw.judges.length; i++) {
-    judges.push(await parseJudge(raw.judges[i], i, baseDir, seen));
+    judges.push(await parseJudge(raw.judges[i], i, baseDir, seen, labels, labelType));
   }
   const config: JudgekappaConfig = { labels, labelType, judges };
   const gate = parseGate(raw.gate);

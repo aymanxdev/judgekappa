@@ -9,5 +9,6 @@ export type {
   PairwiseReport,
   Report,
 } from './compute.js';
+export type { ConfidenceReport, ReviewPoint } from './confidence.js';
 export { evaluateGate } from './gate.js';
 export type { GateFailure, GateResult } from './gate.js';

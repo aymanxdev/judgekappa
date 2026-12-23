@@ -14,7 +14,7 @@ export interface Item {
   category?: string;
 }
 
-export type ProviderName = 'anthropic' | 'openai' | 'openai-compatible' | 'fake';
+export type ProviderName = 'anthropic' | 'openai' | 'openai-compatible' | 'systemone' | 'fake';
 
 /** How to turn the judge's raw text into a label. Data only, never code. */
 export type ExtractRule =
@@ -50,8 +50,19 @@ export interface JudgeConfig {
   extract: ExtractRule;
   /** Environment variable holding the API key. Defaults per provider. */
   apiKeyEnv?: string;
-  /** Base URL for openai-compatible endpoints. */
+  /** Base URL for openai-compatible and systemone endpoints. */
   baseUrl?: string;
+  /** What a systemone judge is asked. Its prompt is the material to judge. */
+  question?: TypedQuestion;
+}
+
+/** One question with fixed answers, for models that pick an answer instead of writing one. */
+export interface TypedQuestion {
+  /** 'score' when the labels are an ordered scale, 'choice' when they are not. */
+  type: 'score' | 'choice';
+  instructions: string;
+  /** Every label with its meaning, in the order of the labels list (best first). */
+  criteria: Array<{ label: string; meaning: string }>;
 }
 
 export type LabelType = 'nominal' | 'ordinal';

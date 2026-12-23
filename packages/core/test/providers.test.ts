@@ -9,6 +9,8 @@ import {
   openaiProvider,
   problemWithJudgeKeySetup,
   redact,
+  runJudges,
+  systemOneProvider,
 } from '../src/index.js';
 import type { JudgeConfig } from '../src/index.js';
 
@@ -211,6 +213,105 @@ describe('openai provider', () => {
     await expect(p.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(
       /unexpected response shape/,
     );
+  });
+});
+
+describe('systemone provider', () => {
+  const scale = {
+    type: 'score' as const,
+    instructions: 'How helpful is the response?',
+    criteria: [
+      { label: '2', meaning: 'Very helpful' },
+      { label: '1', meaning: 'Partly helpful' },
+      { label: '0', meaning: 'Not helpful' },
+    ],
+  };
+
+  it('sends a scale lowest first and maps the levels back to labels', async () => {
+    s.set(200, {
+      model: 'nimble',
+      answers: {
+        verdict: { type: 'score', score: 0.5, probabilities: { '0': 0.6, '1': 0.3, '2': 0.1 } },
+      },
+    });
+    const p = systemOneProvider({ baseUrl: `${s.base}/v1/` });
+    const res = await p.complete({ model: 'nimble', prompt: 'the text', question: scale });
+    expect(JSON.parse(res.text)).toEqual({
+      label: '0',
+      confidence: 0.6,
+      probabilities: [
+        { label: '0', probability: 0.6 },
+        { label: '1', probability: 0.3 },
+        { label: '2', probability: 0.1 },
+      ],
+    });
+    const req = s.seen[0] as Seen;
+    expect(req.url).toBe('/v1/systemone');
+    expect(req.headers.authorization).toBeUndefined();
+    expect(req.body).toEqual({
+      model: 'nimble',
+      state: 'the text',
+      questions: {
+        verdict: {
+          type: 'score',
+          instructions: 'How helpful is the response?',
+          criteria: ['Not helpful', 'Partly helpful', 'Very helpful'],
+        },
+      },
+    });
+  });
+
+  it('sends unordered labels as a choice, with the key in a header', async () => {
+    process.env.BESPOKE_API_KEY = 'test-key-nimble';
+    s.set(200, { answers: { verdict: { probabilities: { yes: 0.2, no: 0.8 } } } });
+    const p = systemOneProvider({ baseUrl: `${s.base}/v1`, apiKeyEnv: 'BESPOKE_API_KEY' });
+    const question = {
+      type: 'choice' as const,
+      instructions: 'Is it polite?',
+      criteria: [
+        { label: 'yes', meaning: 'Polite' },
+        { label: 'no', meaning: 'Rude' },
+      ],
+    };
+    const res = await p.complete({ model: 'nimble', prompt: 'x', question });
+    expect(JSON.parse(res.text)).toMatchObject({ label: 'no', confidence: 0.8 });
+    const req = s.seen[0] as Seen;
+    expect(req.headers.authorization).toBe('Bearer test-key-nimble');
+    expect(req.body.questions).toMatchObject({
+      verdict: { type: 'choice', criteria: { yes: 'Polite', no: 'Rude' } },
+    });
+  });
+
+  it('refuses a reply that leaves out an answer instead of guessing', async () => {
+    const p = systemOneProvider({ baseUrl: s.base });
+    for (const body of [{}, null, { answers: { verdict: { probabilities: { '0': 1 } } } }]) {
+      s.set(200, body);
+      await expect(p.complete({ model: 'm', prompt: 'x', question: scale })).rejects.toThrow(
+        /no probability for/,
+      );
+    }
+    await expect(p.complete({ model: 'm', prompt: 'x' })).rejects.toThrow(/no question/);
+  });
+
+  it('carries the probability through a run as the confidence', async () => {
+    s.set(200, { answers: { verdict: { probabilities: { '0': 0.1, '1': 0.2, '2': 0.7 } } } });
+    const judge: JudgeConfig = {
+      name: 'nimble',
+      provider: 'systemone',
+      model: 'nimble',
+      baseUrl: s.base,
+      prompt: '{{output}}',
+      question: scale,
+      extract: { type: 'json', field: 'label', confidenceField: 'confidence' },
+    };
+    const run = await runJudges({
+      items: [{ id: 'a', input: 'q', output: 'an answer', humanLabels: ['2', '1'] }],
+      judges: [judge],
+      labels: ['2', '1', '0'],
+      labelType: 'ordinal',
+    });
+    expect(run.judgments[0]).toMatchObject({ label: '2', confidence: 0.7 });
+    expect((s.seen[0] as Seen).body.state).toBe('an answer');
   });
 });
 

@@ -198,6 +198,7 @@ function renderPanel(report: Report, j: JudgeReport, first: boolean, options: Ht
 ${renderCategories(j)}
 ${renderMatrix(report, j)}
 </section>
+${renderConfidence(j)}
 ${renderDisagreements(report, j, options)}
 </div>`;
 }
@@ -267,6 +268,44 @@ ${rows}
 </div>
 <p class="note">${note}</p>
 </div>`;
+}
+
+function renderConfidence(j: JudgeReport): string {
+  const c = j.confidence;
+  if (!c) {
+    return '';
+  }
+  const range = (ci: { low: number; high: number }) =>
+    Number.isFinite(ci.low) ? `${fmt(ci.low, 2)} to ${fmt(ci.high, 2)}` : 'n/a';
+  const tile = (title: string, result: typeof c.disputed) =>
+    result
+      ? `<div class="tile"><div class="k">${title}</div><div class="v">${fmt(result.auc, 2)}</div><div class="s">${esc(range(result.ci))} · ${result.flagged} of ${result.flagged + result.unflagged} items</div></div>`
+      : `<div class="tile"><div class="k">${title}</div><div class="v">n/a</div><div class="s">needs two human raters</div></div>`;
+  const rows = c.review
+    .map(
+      (r) =>
+        `<tr><td class="num">${r.sent}</td><td class="num">${pct(r.share)}</td><td class="num muted">${fmt(r.cutoff, 2)}</td><td class="num"><b>${fmt(r.kappa)}</b></td><td class="num muted">${esc(range(r.kappaCI))}</td><td class="num">${pct(r.mistakesCaught)}</td><td class="num">${pct(r.disputedCaught)}</td></tr>`,
+    )
+    .join('\n');
+  const table =
+    c.review.length === 0
+      ? ''
+      : `<div class="tablewrap" style="margin-top:16px"><table>
+<thead><tr><th class="num">sent to a person</th><th class="num">share</th><th class="num">cutoff</th><th class="num">kappa on the rest</th><th class="num">interval</th><th class="num">mistakes sent</th><th class="num">disputed sent</th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table></div>
+<p class="note">With nobody sent, kappa is ${fmt(j.kappa)}. Picking items at random would send the same share of mistakes and disputed items as the share column, so only a higher number is a gain.</p>`;
+  return `<section class="card">
+<h3>Is the judge unsure in the right places?</h3>
+<p class="sub" style="margin:6px 0 16px">How often the judge is less confident on an item from the group than on one outside it. 0.50 is a coin flip, 1.00 is perfect, and an interval that spans 0.50 shows no link.${c.source === 'consistency' ? ' This judge gave no confidence, so this uses how often its own samples agreed.' : ''}</p>
+<div class="tiles">
+${tile('where people disagreed', c.disputed)}
+${tile('where it was wrong', c.mistakes)}
+</div>
+${table}
+</section>`;
 }
 
 function renderDisagreements(report: Report, j: JudgeReport, options: HtmlOptions): string {

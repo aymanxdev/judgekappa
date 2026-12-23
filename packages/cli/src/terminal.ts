@@ -21,6 +21,10 @@ const NAME_WIDTH = 28;
 const fmt = (x: number, digits = 3): string => (Number.isFinite(x) ? x.toFixed(digits) : '-');
 const pct = (x: number): string => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '-');
 
+function range(ci: { low: number; high: number }): string {
+  return Number.isFinite(ci.low) ? `${fmt(ci.low, 2)}-${fmt(ci.high, 2)}` : '-';
+}
+
 function clip(s: string, width: number): string {
   const oneLine = s.replace(/\s+/g, ' ').trim();
   return oneLine.length <= width ? oneLine : `${oneLine.slice(0, Math.max(0, width - 1))}…`;
@@ -182,6 +186,7 @@ export function renderTerminal(report: Report, options: TerminalOptions = {}): s
   if (focus) {
     renderMatrix(report, focus, p, line, rule, heading);
     renderCategories(focus, p, line, rule, heading);
+    renderConfidence(focus, p, line, rule, heading);
     renderDisagreements(report, focus, p, line, rule, heading, options.disagreements ?? 4);
   }
 
@@ -300,6 +305,56 @@ function renderCategories(
       `  ${clip(c.category, nameW).padEnd(nameW + 2)}${col(bar)}  ${col(fmt(c.kappa, 2).padStart(5))}  ${String(c.n).padStart(5)}  ${col(c.band ?? 'n/a')}`,
     );
   }
+}
+
+function renderConfidence(
+  j: JudgeReport,
+  p: Palette,
+  line: Line,
+  rule: () => void,
+  heading: (s: string, rest?: string) => void,
+): void {
+  const c = j.confidence;
+  if (!c) {
+    return;
+  }
+  rule();
+  heading(
+    'JUDGE CONFIDENCE',
+    `   ${p.accent(clip(j.name, 30))}   is it unsure in the right places?`,
+  );
+  line();
+  const questions = [
+    { text: 'less sure where people disagreed', result: c.disputed },
+    { text: 'less sure where it was wrong', result: c.mistakes },
+  ];
+  for (const { text, result } of questions) {
+    if (!result) {
+      line(p.dim(`  ${text.padEnd(34)}needs two human raters`));
+      continue;
+    }
+    line(
+      `  ${text.padEnd(34)}${p.bright(fmt(result.auc, 2).padStart(5))}${range(result.ci).padStart(12)}   ${result.flagged} of ${result.flagged + result.unflagged} items`,
+    );
+  }
+  line(p.dim('  0.50 is a coin flip, 1.00 is perfect. a range that spans 0.50 shows no link.'));
+  if (c.source === 'consistency') {
+    line(p.dim('  the judge gave no confidence, so this is how often its samples agreed.'));
+  }
+  if (c.review.length === 0) {
+    return;
+  }
+  line();
+  line(
+    `  ${'sent to a person'.padEnd(20)}${'cutoff'.padStart(8)}${'kappa on rest'.padStart(15)}${'95% ci'.padStart(12)}${'mistakes'.padStart(10)}${'disputed'.padStart(10)}`,
+  );
+  for (const r of c.review) {
+    line(
+      `  ${`${String(r.sent).padStart(5)}  (${pct(r.share)})`.padEnd(20)}${fmt(r.cutoff, 2).padStart(8)}${fmt(r.kappa).padStart(15)}${range(r.kappaCI).padStart(12)}${pct(r.mistakesCaught).padStart(10)}${pct(r.disputedCaught).padStart(10)}`,
+    );
+  }
+  line(p.dim(`  nobody sent: kappa ${fmt(j.kappa)}. the last two columns are the share sent to a`));
+  line(p.dim('  person. picking items at random would match the share in the first column.'));
 }
 
 function renderDisagreements(

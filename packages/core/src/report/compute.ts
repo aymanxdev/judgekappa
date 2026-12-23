@@ -11,6 +11,7 @@ import {
   worstCell,
 } from '../stats/index.js';
 import type { Item, Judgment, LabelType, RunResult } from '../types.js';
+import { type ConfidenceReport, computeConfidence } from './confidence.js';
 
 export type Direction = 'lenient' | 'harsh' | 'other';
 
@@ -72,6 +73,8 @@ export interface JudgeReport {
   harsh: number;
   /** Mean self-consistency across samples; 1 when samples is 1. */
   consistency: number;
+  /** Whether the judge's confidence is worth acting on. Null when it gave none. */
+  confidence: ConfidenceReport | null;
 }
 
 export interface PairwiseReport {
@@ -278,6 +281,11 @@ export function computeReport(run: RunResult, options: ComputeOptions = {}): Rep
       lenient,
       harsh,
       consistency,
+      confidence: computeConfidence(run.items, judgments, consensus, labels, weighting, {
+        iterations,
+        seed,
+        level,
+      }),
     };
   });
 

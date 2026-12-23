@@ -1,4 +1,5 @@
 import { redact, rememberSecretForRedaction } from '../../redact.js';
+import type { TypedQuestion } from '../../types.js';
 
 export interface CompletionRequest {
   model: string;
@@ -6,6 +7,8 @@ export interface CompletionRequest {
   system?: string;
   temperature?: number;
   maxTokens?: number;
+  /** Only set for systemone judges. */
+  question?: TypedQuestion;
   signal?: AbortSignal;
 }
 

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { TypedQuestion } from '../types.js';
 
 /** A completion cache keyed by a content hash. */
 export interface Cache {
@@ -18,6 +19,7 @@ export interface CacheKeyInput {
   temperature: number | undefined;
   maxTokens: number | undefined;
   sample: number;
+  question?: TypedQuestion | undefined;
 }
 
 /** Stable SHA-256 over everything that could change the model's answer. */
@@ -31,6 +33,8 @@ export function cacheKey(input: CacheKeyInput): string {
     input.temperature ?? null,
     input.maxTokens ?? null,
     input.sample,
+    // Only added when set, so replies cached before it existed are still found.
+    ...(input.question ? [input.question] : []),
   ]);
   return createHash('sha256').update(canonical).digest('hex');
 }

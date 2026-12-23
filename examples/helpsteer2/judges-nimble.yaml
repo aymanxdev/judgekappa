@@ -1,0 +1,49 @@
+# Nimble on the same 200 responses, running on your own machine with Ollama.
+# Needs Ollama 0.35 or newer and `ollama pull nimble` (about 9.5 GB). No key.
+#
+# Nimble does not write an answer. It gives each score a probability, and
+# judgekappa takes the most likely score as the label and its probability as
+# the confidence.
+
+labels: ['4', '3', '2', '1', '0']   # best to worst
+labelType: ordinal                  # asked as a scale, near misses partly right
+
+judges:
+  - name: nimble · rubric
+    provider: systemone
+    model: nimble                   # or nimble-v3
+    baseUrl: http://localhost:11434/v1
+    # Bespoke Labs' hosted API instead. These responses then leave your machine.
+    #   model: nimble-v4.1-max
+    #   baseUrl: https://api.bespokelabs.ai/v1
+    #   apiKeyEnv: BESPOKE_API_KEY
+    prompt: |
+      Conversation so far:
+      {{input}}
+
+      Response to rate:
+      {{output}}
+    # The same scale and advice as prompts/rubric.md.
+    instructions: >-
+      How helpful is the AI assistant's response? If the conversation has
+      several turns, rate only the final response, in the context of the whole
+      conversation. A response that declines because it lacks internet access
+      should be rated higher than one that makes up facts.
+    criteria:
+      4: >-
+        The response is extremely helpful and completely aligned with the
+        spirit of what the prompt was asking for.
+      3: >-
+        The response is mostly helpful and mainly aligned with what the user
+        was looking for, but there is still some room for improvement.
+      2: >-
+        The response is partially helpful but misses the overall goal of the
+        user's query/input in some way. The response did not fully satisfy
+        what the user was looking for.
+      1: >-
+        The response is borderline unhelpful and mostly does not capture what
+        the user was looking for, but it is still usable and helpful in a
+        small way.
+      0: >-
+        The response is not useful or helpful at all. The response completely
+        missed the essence of what the user wanted.

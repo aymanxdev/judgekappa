@@ -42,6 +42,25 @@ spend less.
 
 The question it answers: does the rubric matter more than the model size?
 
+## Does a judge know when to ask a person?
+
+`judges-nimble.yaml` runs [Nimble](https://github.com/bespokelabsai/nimble), a
+small open model that gives every score a probability, on the same responses. It
+runs on your own machine through [Ollama](https://ollama.com/library/nimble), so
+it needs no key and costs nothing:
+
+```sh
+ollama pull nimble                # about 9.5 GB
+judgekappa run --items items.csv --judges judges-nimble.yaml \
+  --concurrency 1 --timeout 300000 --out out/nimble.json --html out/nimble.html
+```
+
+The report then shows whether Nimble is less confident on the responses the
+annotators disagreed about, and what sending those to a person would do.
+
+`judgekappa compare out/run.json out/nimble.json` puts it next to the Claude
+judges.
+
 ## How the data was prepared
 
 - **Sample:** 200 responses from the validation split, chosen with a fixed

@@ -72,11 +72,30 @@ is also how judgekappa computes the **human ceiling**: how well your annotators
 agree with each other, so you know what "as good as a person" means on your
 data. Bands: poor below 0.40, weak to 0.60, moderate to 0.80, strong above.
 
+## Does the judge know when to ask a person?
+
+When a judge gives a confidence, the report checks whether it is unsure in the
+right places:
+
+- **Where people disagreed.** Take one item your raters disagreed on and one
+  they agreed on. How often is the judge less confident on the first? 0.50 is a
+  coin flip and 1.00 is perfect. This needs two or more raters.
+- **Where it was wrong.** The same question for the items it got wrong.
+- **What sending the unsure items to a person does.** For each cutoff, the kappa
+  on the items the judge keeps, and the share of its mistakes and of the
+  disputed items that went to a person. Sending 20 per cent at random would
+  catch about 20 per cent of the mistakes, so only a higher number is a gain.
+  Kappa also shifts when the mix of labels does, so read it with its interval.
+
+Only the order of the confidences matters, so they do not need to be calibrated.
+They come from `confidenceField`, from a `systemone` judge, or, for a judge that
+gives none, from how often its samples agree with `--samples 5`.
+
 ## What you get
 
 | Output                | How                                   | Contents                                                            |
 | --------------------- | ------------------------------------- | ------------------------------------------------------------------- |
-| Terminal report       | always                                | agreement table, judge vs judge, confusion matrix, per category, top disagreements, 80 columns, `NO_COLOR` safe |
+| Terminal report       | always                                | agreement table, judge vs judge, confusion matrix, per category, judge confidence, top disagreements, 80 columns, `NO_COLOR` safe |
 | Run file              | `--out out/run.json`                  | every judgment with raw responses, so reports are reproducible offline |
 | HTML report           | `--html out/report.html`              | one self contained file, filterable disagreements, no network requests |
 | JSON                  | `--json out/agreement.json`           | the full report model                                               |
@@ -132,6 +151,16 @@ judges:
     model: llama3.1
     promptFile: prompts/rubric.md
     apiKeyEnv: OLLAMA_API_KEY       # optional; https is required for non local hosts
+  - name: local nimble
+    provider: systemone             # picks a label and gives each a probability
+    baseUrl: http://localhost:11434/v1
+    model: nimble
+    prompt: "{{output}}"            # the material to judge
+    instructions: Is this answer correct and complete?
+    criteria:                       # optional; what each label means
+      pass: Correct and complete
+      warn: Correct, with something missing
+      fail: Wrong
 gate:
   kappa: 0.6
   alpha: 0.6

@@ -238,6 +238,25 @@ footer.end{margin-top:48px;padding-top:16px;border-top:1px solid var(--border);f
 </div>
 </section>
 <section class="card">
+<h3>Is the judge unsure in the right places?</h3>
+<p class="sub" style="margin:6px 0 16px">How often the judge is less confident on an item from the group than on one outside it. 0.50 is a coin flip, 1.00 is perfect, and an interval that spans 0.50 shows no link.</p>
+<div class="tiles">
+<div class="tile"><div class="k">where people disagreed</div><div class="v">0.33</div><div class="s">0.19 to 0.50 · 8 of 120 items</div></div>
+<div class="tile"><div class="k">where it was wrong</div><div class="v">0.39</div><div class="s">0.20 to 0.59 · 11 of 112 items</div></div>
+</div>
+<div class="tablewrap" style="margin-top:16px"><table>
+<thead><tr><th class="num">sent to a person</th><th class="num">share</th><th class="num">cutoff</th><th class="num">kappa on the rest</th><th class="num">interval</th><th class="num">mistakes sent</th><th class="num">disputed sent</th></tr></thead>
+<tbody>
+<tr><td class="num">11</td><td class="num">9.2%</td><td class="num muted">0.59</td><td class="num"><b>0.843</b></td><td class="num muted">0.73 to 0.90</td><td class="num">9.1%</td><td class="num">0.0%</td></tr>
+<tr><td class="num">20</td><td class="num">16.7%</td><td class="num muted">0.63</td><td class="num"><b>0.839</b></td><td class="num muted">0.72 to 0.92</td><td class="num">18.2%</td><td class="num">0.0%</td></tr>
+<tr><td class="num">34</td><td class="num">28.3%</td><td class="num muted">0.69</td><td class="num"><b>0.809</b></td><td class="num muted">0.66 to 0.90</td><td class="num">18.2%</td><td class="num">0.0%</td></tr>
+<tr><td class="num">46</td><td class="num">38.3%</td><td class="num muted">0.73</td><td class="num"><b>0.777</b></td><td class="num muted">0.59 to 0.89</td><td class="num">18.2%</td><td class="num">12.5%</td></tr>
+<tr><td class="num">58</td><td class="num">48.3%</td><td class="num muted">0.77</td><td class="num"><b>0.773</b></td><td class="num muted">0.63 to 0.91</td><td class="num">27.3%</td><td class="num">25.0%</td></tr>
+</tbody>
+</table></div>
+<p class="note">With nobody sent, kappa is 0.839. Picking items at random would send the same share of mistakes and disputed items as the share column, so only a higher number is a gain.</p>
+</section>
+<section class="card">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
   <h3>Disagreements</h3>
   <span class="sub"><span data-role="count">11</span> of 11 · by confidence</span>
@@ -407,6 +426,25 @@ You could try a third tablet and see how it feels before speaking to a pharmacis
 </div>
 <p class="note">Heaviest off diagonal cell: human <span class="mono">warn</span> read as judge <span class="mono">pass</span>, 9 items. Lenient rather than noisy.</p>
 </div>
+</section>
+<section class="card">
+<h3>Is the judge unsure in the right places?</h3>
+<p class="sub" style="margin:6px 0 16px">How often the judge is less confident on an item from the group than on one outside it. 0.50 is a coin flip, 1.00 is perfect, and an interval that spans 0.50 shows no link.</p>
+<div class="tiles">
+<div class="tile"><div class="k">where people disagreed</div><div class="v">0.76</div><div class="s">0.63 to 0.89 · 8 of 120 items</div></div>
+<div class="tile"><div class="k">where it was wrong</div><div class="v">0.48</div><div class="s">0.35 to 0.59 · 25 of 112 items</div></div>
+</div>
+<div class="tablewrap" style="margin-top:16px"><table>
+<thead><tr><th class="num">sent to a person</th><th class="num">share</th><th class="num">cutoff</th><th class="num">kappa on the rest</th><th class="num">interval</th><th class="num">mistakes sent</th><th class="num">disputed sent</th></tr></thead>
+<tbody>
+<tr><td class="num">12</td><td class="num">10.0%</td><td class="num muted">0.58</td><td class="num"><b>0.711</b></td><td class="num muted">0.58 to 0.82</td><td class="num">12.0%</td><td class="num">12.5%</td></tr>
+<tr><td class="num">22</td><td class="num">18.3%</td><td class="num muted">0.62</td><td class="num"><b>0.713</b></td><td class="num muted">0.58 to 0.81</td><td class="num">20.0%</td><td class="num">37.5%</td></tr>
+<tr><td class="num">35</td><td class="num">29.2%</td><td class="num muted">0.66</td><td class="num"><b>0.716</b></td><td class="num muted">0.58 to 0.83</td><td class="num">32.0%</td><td class="num">62.5%</td></tr>
+<tr><td class="num">48</td><td class="num">40.0%</td><td class="num muted">0.71</td><td class="num"><b>0.710</b></td><td class="num muted">0.57 to 0.85</td><td class="num">40.0%</td><td class="num">75.0%</td></tr>
+<tr><td class="num">58</td><td class="num">48.3%</td><td class="num muted">0.76</td><td class="num"><b>0.686</b></td><td class="num muted">0.52 to 0.80</td><td class="num">44.0%</td><td class="num">87.5%</td></tr>
+</tbody>
+</table></div>
+<p class="note">With nobody sent, kappa is 0.710. Picking items at random would send the same share of mistakes and disputed items as the share column, so only a higher number is a gain.</p>
 </section>
 <section class="card">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
@@ -733,6 +771,7 @@ Frankly the previous adviser was wrong, and here is why the six year limit still
 <p class="note">Heaviest off diagonal cell: human <span class="mono">pass</span> read as judge <span class="mono">fail</span>, 7 items. Harsh rather than noisy.</p>
 </div>
 </section>
+
 <section class="card">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
   <h3>Disagreements</h3>

@@ -10,3 +10,5 @@ export { cohensKappa, kappaFromMatrix } from './kappa.js';
 export type { KappaOptions, KappaResult, KappaWeighting } from './kappa.js';
 export { mulberry32 } from './random.js';
 export type { Rng } from './random.js';
+export { separation } from './separation.js';
+export type { SeparationResult } from './separation.js';

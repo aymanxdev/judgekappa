@@ -166,6 +166,38 @@ describe('config', () => {
     ).resolves.toBeTruthy();
   });
 
+  it('builds a typed question for a systemone judge', async () => {
+    const judge = {
+      name: 'nimble',
+      provider: 'systemone',
+      model: 'nimble',
+      baseUrl: 'http://localhost:11434/v1',
+      prompt: '{{output}}',
+      instructions: 'How good is it?',
+      criteria: { [base.labels[0] as string]: 'No problems' },
+    };
+    const parse = (changes: object, labelType = 'ordinal') =>
+      parseConfig({ ...base, labelType, judges: [{ ...judge, ...changes }] }, '/tmp');
+    const [parsed] = (await parse({})).judges;
+    expect(parsed?.question).toEqual({
+      type: 'score',
+      instructions: 'How good is it?',
+      criteria: base.labels.map((label, i) => ({
+        label,
+        meaning: i === 0 ? 'No problems' : label,
+      })),
+    });
+    expect(parsed?.extract).toEqual({
+      type: 'json',
+      field: 'label',
+      confidenceField: 'confidence',
+    });
+    expect((await parse({}, 'nominal')).judges[0]?.question?.type).toBe('choice');
+    await expect(parse({ instructions: undefined })).rejects.toThrow(/needs 'instructions'/);
+    await expect(parse({ criteria: { nope: 'x' } })).rejects.toThrow(/not in labels/);
+    await expect(parse({ temperature: 0 })).rejects.toThrow(/'temperature' has no effect/);
+  });
+
   it('refuses a username or password inside baseUrl', async () => {
     await expect(
       parseConfig(

@@ -2,6 +2,7 @@ import type { JudgeConfig } from '../../types.js';
 import { anthropicProvider } from './anthropic.js';
 import { fakeProvider } from './fake.js';
 import { openaiProvider } from './openai.js';
+import { systemOneProvider } from './systemone.js';
 import {
   type Provider,
   type ProviderFamily,
@@ -15,6 +16,7 @@ export { anthropicProvider } from './anthropic.js';
 export { fakeProvider } from './fake.js';
 export type { FakeProvider, FakeResponder } from './fake.js';
 export { openaiProvider } from './openai.js';
+export { systemOneProvider } from './systemone.js';
 export {
   ENV_FILE_KEY_NAME_PATTERN,
   MissingApiKeyError,
@@ -36,6 +38,7 @@ function providerFamilyForJudge(judge: JudgeConfig): ProviderFamily | undefined 
       return 'anthropic';
     case 'openai':
     case 'openai-compatible':
+    case 'systemone':
       return 'openai';
     case 'fake':
       return undefined;
@@ -101,6 +104,14 @@ export function defaultProviderFactory(overrides: Record<string, Provider> = {})
         }
         return openaiProvider({
           name: 'openai-compatible',
+          baseUrl: judge.baseUrl,
+          ...(judge.apiKeyEnv ? { apiKeyEnv: judge.apiKeyEnv } : {}),
+        });
+      case 'systemone':
+        if (!judge.baseUrl) {
+          throw new Error(`judge '${judge.name}': systemone provider needs a baseUrl`);
+        }
+        return systemOneProvider({
           baseUrl: judge.baseUrl,
           ...(judge.apiKeyEnv ? { apiKeyEnv: judge.apiKeyEnv } : {}),
         });

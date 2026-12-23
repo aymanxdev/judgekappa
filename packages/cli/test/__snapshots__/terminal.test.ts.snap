@@ -44,6 +44,21 @@ PER CATEGORY   haiku-4.5 · rubric-v3   kappa, 0 to 1
   format      █████████████████████···   0.87     73  strong
   tone        ████████████············   0.52     78  weak
 ────────────────────────────────────────────────────────────────────────────────
+JUDGE CONFIDENCE   haiku-4.5 · rubric-v3   is it unsure in the right places?
+
+  less sure where people disagreed   0.39   0.27-0.50   28 of 480 items
+  less sure where it was wrong       0.52   0.44-0.62   42 of 452 items
+  0.50 is a coin flip, 1.00 is perfect. a range that spans 0.50 shows no link.
+
+  sent to a person      cutoff  kappa on rest      95% ci  mistakes  disputed
+     41  (8.5%)           0.59          0.843   0.79-0.89      2.4%      3.6%
+     87  (18.1%)          0.63          0.853   0.80-0.90     21.4%     17.9%
+    139  (29.0%)          0.68          0.845   0.79-0.89     28.6%     17.9%
+    182  (37.9%)          0.71          0.837   0.78-0.89     35.7%     25.0%
+    234  (48.8%)          0.75          0.860   0.79-0.92     54.8%     35.7%
+  nobody sent: kappa 0.852. the last two columns are the share sent to a
+  person. picking items at random would match the share in the first column.
+────────────────────────────────────────────────────────────────────────────────
 DISAGREEMENTS   4 of 42 shown   sorted by judge confidence, desc
 
   it-0018  tone         human pass → judge warn                        conf 0.98
